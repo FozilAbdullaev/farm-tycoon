@@ -1,0 +1,6 @@
+# qa/check.sh --all   (2026-12-01 17:49 UTC)
+check.sh: 42 script(s) in /home/user/FarmGame/Assets/FarmTycoon/Scripts (+1 in Editor/, compiled in [editor])
+          configs: unity6 legacy bothinput compat2021 editor | C# 8, netstandard2.1, real Unity 6 / 2021.3 reference assemblies
+
+RESULT: OK (0 errors, 0 obsolete-API, 0 warning(s); configs: unity6 legacy bothinput compat2021 editor; 2.7s)
+# exit=0

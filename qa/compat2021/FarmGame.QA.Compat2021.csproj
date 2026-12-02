@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Optional (check.sh option compat2021): Unity 2021.3.33 refs + Input System 1.14, ENABLE_INPUT_SYSTEM. -->
+  <PropertyGroup>
+    <QaConfig>Compat2021</QaConfig>
+  </PropertyGroup>
+  <Import Project="../FarmGame.QA.props" />
+</Project>

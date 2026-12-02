@@ -1,0 +1,44 @@
+{
+ "items": [
+  {
+   "name": "bld_coop",
+   "px": 256.0,
+   "py": 0
+  },
+  {
+   "name": "bld_field",
+   "px": 256.0,
+   "py": 0
+  },
+  {
+   "name": "bld_field_carrot_3_combined",
+   "px": 256.0,
+   "py": 0
+  },
+  {
+   "name": "bld_house",
+   "px": 256.0,
+   "py": 0
+  },
+  {
+   "name": "char_worker_idle",
+   "px": 64,
+   "py": 16
+  },
+  {
+   "name": "crop_carrot_3",
+   "px": 256.0,
+   "py": 0
+  },
+  {
+   "name": "obj_tree_1",
+   "px": 192,
+   "py": 64
+  },
+  {
+   "name": "obj_tree_2",
+   "px": 192,
+   "py": 64
+  }
+ ]
+}

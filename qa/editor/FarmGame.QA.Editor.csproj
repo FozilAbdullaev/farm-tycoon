@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Optional (check.sh option editor): Unity6 config + UNITY_EDITOR + Editor/** scripts + UnityEditor.dll (2021.1, approximate). -->
+  <PropertyGroup>
+    <QaConfig>Editor</QaConfig>
+  </PropertyGroup>
+  <Import Project="../FarmGame.QA.props" />
+</Project>

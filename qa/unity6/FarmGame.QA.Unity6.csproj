@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PRIMARY: Unity 6.4 refs, ENABLE_INPUT_SYSTEM only (Active Input Handling = Input System Package). -->
+  <PropertyGroup>
+    <QaConfig>Unity6</QaConfig>
+  </PropertyGroup>
+  <Import Project="../FarmGame.QA.props" />
+</Project>

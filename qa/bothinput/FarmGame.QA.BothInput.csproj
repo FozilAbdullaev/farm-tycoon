@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Optional (check.sh option both-input): Unity 6 refs, Active Input Handling = Both. -->
+  <PropertyGroup>
+    <QaConfig>BothInput</QaConfig>
+  </PropertyGroup>
+  <Import Project="../FarmGame.QA.props" />
+</Project>

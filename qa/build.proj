@@ -1,0 +1,12 @@
+<Project>
+  <!-- Traversal used by check.sh: rebuilds (in parallel) every qa/*/FarmGame.QA.<Name>.csproj whose file name
+       appears in QaConfigs, e.g. -p:QaConfigs="|FarmGame.QA.Unity6|FarmGame.QA.Legacy|". -->
+  <Target Name="Build">
+    <ItemGroup>
+      <QaAll Include="$(MSBuildThisFileDirectory)*/FarmGame.QA.*.csproj" />
+      <QaProject Include="@(QaAll)" Condition="$(QaConfigs.Contains('|%(Filename)|'))" />
+    </ItemGroup>
+    <Error Condition="'@(QaProject)' == ''" Code="QA001" Text="no config project matched QaConfigs=$(QaConfigs)" />
+    <MSBuild Projects="@(QaProject)" Targets="Rebuild" BuildInParallel="true" ContinueOnError="true" />
+  </Target>
+</Project>

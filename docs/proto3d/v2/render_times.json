@@ -1,0 +1,17 @@
+{
+ "tile_grass_1": 1.5,
+ "tile_grass_2": 1.6,
+ "tile_grass_3": 1.6,
+ "tile_forest_floor": 1.5,
+ "tile_sand": 0.0,
+ "tile_water_1": 0.0,
+ "tile_shore": 0.0,
+ "bld_field": 12.2,
+ "crop_carrot_3": 4.8,
+ "bld_field_carrot_3_combined": 14.7,
+ "bld_house": 24.1,
+ "bld_coop": 21.1,
+ "obj_tree_2": 9.8,
+ "obj_tree_1": 7.3,
+ "char_worker_idle": 2.4
+}

@@ -1,0 +1,82 @@
+<Project>
+  <!--
+    Shared settings for the Unity-less compile check (see qa/check.sh). Each qa/<config>/*.csproj sets
+    QaConfig and imports this file.
+
+    Configs (QaConfig):
+      Unity6      PRIMARY. Target project: Unity 6000.4 (6.4), Active Input Handling = Input System only.
+                  ENABLE_INPUT_SYSTEM (no ENABLE_LEGACY_INPUT_MANAGER), Unity.InputSystem referenced,
+                  UnityEngine.InputLegacyModule NOT referenced (legacy Input throws at runtime in this mode).
+      Legacy      secondary. Unity 6 refs, ENABLE_LEGACY_INPUT_MANAGER only, no Input System package.
+      BothInput   optional. Unity 6 refs, both symbols + both APIs (Active Input Handling = Both).
+      Compat2021  optional. Unity 2021.3.33 modules + uGUI (2022.3) + Input System 1.14, ENABLE_INPUT_SYSTEM.
+      Editor      optional. Unity6 config + UNITY_EDITOR + Scripts/**/Editor/** + UnityEditor.dll
+                  (UnityEditor.dll is from Unity 2021.1.14 - the only one obtainable - so approximate).
+
+    Reference assemblies (qa/lib) - all REAL Unity metadata (method bodies stripped), no hand-written stubs:
+      unity6/modules     UnityEngine.dll + 81 UnityEngine.*Module.dll, Unity 6000.x (>= 6000.2: has EntityId,
+                         HierarchyCoreModule, "#from 6000.1" deprecations)  [NuGet Sulfur.GameLibs.Steam 1.0.7-ngd.0]
+      unity6/packages    UnityEngine.UI.dll (com.unity.ugui 2.0.x), Unity.InputSystem(.ForUI).dll 1.20.0  [same]
+      unity2021/modules  UnityEngine.Modules 2021.3.33 (lib/netstandard2.0)  [NuGet UnityEngine.Modules]
+      unity2021/packages uGUI from 2022.3 + Input System 1.14.0  [NuGet LethalCompany.GameLibs.Steam 81.0.5-ngd.0]
+      editor2021         UnityEditor.dll 2021.1.14  [NuGet Unity3D.SDK 2021.1.14.1]
+
+    Overridable properties (-p:Name=Value): ScriptsDir, QaExtraDefines, QaObsoleteAsWarning=true
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>8.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <AssemblyName>Assembly-CSharp</AssemblyName>
+    <RootNamespace>FarmTycoon</RootNamespace>
+    <!-- Unity-specific noise: serialized fields look "never assigned"/"never used" to csc. -->
+    <NoWarn>$(NoWarn);0169;0649;0414</NoWarn>
+    <!-- Obsolete Unity APIs are errors-to-fix (CS0619 is already an error). -->
+    <WarningsAsErrors Condition="'$(QaObsoleteAsWarning)' != 'true'">$(WarningsAsErrors);CS0618;CS0612</WarningsAsErrors>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <ScriptsDir Condition="'$(ScriptsDir)' == ''">$(MSBuildThisFileDirectory)../Assets/FarmTycoon/Scripts</ScriptsDir>
+    <QaLibDir>$(MSBuildThisFileDirectory)lib/</QaLibDir>
+    <QaUnity Condition="'$(QaConfig)' == 'Compat2021'">unity2021</QaUnity>
+    <QaUnity Condition="'$(QaConfig)' != 'Compat2021'">unity6</QaUnity>
+
+    <UnityDefinesCommon>UNITY_5_3_OR_NEWER;UNITY_5_4_OR_NEWER;UNITY_5_5_OR_NEWER;UNITY_5_6_OR_NEWER;UNITY_2017_1_OR_NEWER;UNITY_2017_2_OR_NEWER;UNITY_2017_3_OR_NEWER;UNITY_2017_4_OR_NEWER;UNITY_2018_1_OR_NEWER;UNITY_2018_2_OR_NEWER;UNITY_2018_3_OR_NEWER;UNITY_2018_4_OR_NEWER;UNITY_2019_1_OR_NEWER;UNITY_2019_2_OR_NEWER;UNITY_2019_3_OR_NEWER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_STANDALONE;ENABLE_MONO;NET_STANDARD_2_0;NET_STANDARD_2_1;NET_STANDARD;CSHARP_7_3_OR_NEWER</UnityDefinesCommon>
+    <!-- Unity 6000.4 (6.4) -->
+    <UnityDefinesVersion Condition="'$(QaUnity)' == 'unity6'">UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_6000_4;UNITY_6000</UnityDefinesVersion>
+    <UnityDefinesVersion Condition="'$(QaUnity)' == 'unity2021'">UNITY_2021_3;UNITY_2021</UnityDefinesVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <InputDefines Condition="'$(QaConfig)' == 'Legacy'">ENABLE_LEGACY_INPUT_MANAGER</InputDefines>
+    <InputDefines Condition="'$(QaConfig)' == 'BothInput'">ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER</InputDefines>
+    <InputDefines Condition="'$(InputDefines)' == ''">ENABLE_INPUT_SYSTEM</InputDefines>
+    <EditorDefines Condition="'$(QaConfig)' == 'Editor'">UNITY_EDITOR;UNITY_EDITOR_64;UNITY_EDITOR_WIN</EditorDefines>
+    <DefineConstants>$(UnityDefinesCommon);$(UnityDefinesVersion);$(InputDefines);$(EditorDefines);$(QaExtraDefines)</DefineConstants>
+    <QaUseInputSystem Condition="'$(QaConfig)' != 'Legacy'">true</QaUseInputSystem>
+    <QaUseLegacyInput Condition="'$(QaConfig)' == 'Legacy' or '$(QaConfig)' == 'BothInput'">true</QaUseLegacyInput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Game scripts. Editor folders (any depth) only in the Editor config. -->
+    <Compile Condition="'$(QaConfig)' != 'Editor'" Include="$(ScriptsDir)/**/*.cs" Exclude="$(ScriptsDir)/**/Editor/**;$(ScriptsDir)/Editor/**" />
+    <Compile Condition="'$(QaConfig)' == 'Editor'" Include="$(ScriptsDir)/**/*.cs" />
+
+    <Reference Include="$(QaLibDir)$(QaUnity)/modules/*.dll" Private="false" />
+    <Reference Include="$(QaLibDir)$(QaUnity)/packages/UnityEngine.UI.dll" Private="false" />
+    <Reference Condition="'$(QaUseLegacyInput)' != 'true'" Remove="$(QaLibDir)$(QaUnity)/modules/UnityEngine.InputLegacyModule.dll" />
+    <Reference Condition="'$(QaUseInputSystem)' == 'true'" Include="$(QaLibDir)$(QaUnity)/packages/Unity.InputSystem.dll;$(QaLibDir)$(QaUnity)/packages/Unity.InputSystem.ForUI.dll" Private="false" />
+    <Reference Condition="'$(QaConfig)' == 'Editor'" Include="$(QaLibDir)editor2021/UnityEditor.dll" Private="false" />
+  </ItemGroup>
+</Project>

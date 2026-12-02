@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Secondary: Unity 6 refs, ENABLE_LEGACY_INPUT_MANAGER only, no Input System package. -->
+  <PropertyGroup>
+    <QaConfig>Legacy</QaConfig>
+  </PropertyGroup>
+  <Import Project="../FarmGame.QA.props" />
+</Project>
