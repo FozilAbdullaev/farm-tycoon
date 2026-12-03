@@ -12,15 +12,15 @@ JsonUtility cannot store null: an untouched ship is `!docked && arriveTime == 0`
 - Move/demolish: `CanDemolish(b, out reason)`, `Demolish(b)`, `BeginMove(b)`, `IsMoving`. Extra: `DemolishRefund(b)` (for the confirm dialog), `MoveBuilding` (called by placement).
 - Boost: `BoostActive`, `BoostSecondsLeft`, `BoostCost` (= 200 × level), `ActivateBoost()`, `OnBoostChanged` (start and expiry).
 - Daily: `Daily` (`DailyRewardInfo { streakDay, claimableToday, coins[7], day7Wood }`), `ClaimDaily()`, `OnDailyChanged` (claim, reset, new UTC day).
-- FX: `OnItemsGained(worldPos, id, amount)` — id is an itemId or `"coins"`. Raised on harvest, collect, obstacle wood, sell, order,
+- FX: `OnItemsGained(worldPos, id, amount)` — id is an itemId, `"coins"`, `"wood"` (an item) or `"xp"` (every XP gain). Raised on harvest, collect, obstacle wood, sell, order,
   quest claim, level-up bonus, ship crate, demolish refund, daily. Sources without a world position (sell/order/quest/daily/level-up)
   use the world point at the screen center.
 
 **Dock & ship.** `dock` is a `BuildingKind.Dock` building (3×3, not in shop, not movable/demolishable, maxLevel 1) at grid (14,-3):
 outside the 30×30 grid, so `WorldGrid` ignores it (no occupancy, placement rules don't apply). Sprite `bld_dock_broken` below level 5,
 `bld_dock` from level 5 (`Database.SpriteFor`, refreshed on `OnBuildingsChanged`, which is raised on the unlock level-up).
-Tapping it while locked toasts "Причал откроется на 5 уровне"; unlocked, it raises `OnBuildingTapped(dock)` → UI opens the ship panel
-(`def.kind == BuildingKind.Dock`). The ship timeline (`Systems/ShipSystem.cs`) is absolute UTC: first ship 20 s after unlock,
+Tapping it always raises `OnBuildingTapped(dock)` (defId "dock"); the UI shows the lock toast when `Ship == null`, else the ship panel.
+`Daily.streakDay` = the calendar day (1..7) claimed today: while claimable, days < streakDay are collected; after claiming, days <= streakDay. The ship timeline (`Systems/ShipSystem.cs`) is absolute UTC: first ship 20 s after unlock,
 docked 10 min, away 3 min; long absences skip whole missed cycles. 3 crates from `OrderSystem.AvailableItems`, amount 5..10+level
 (÷2 for price ≥ 30, ÷4 for price ≥ 50, ≤ 50% storage), reward coins = price×amount×U(1.5,1.9), xp = 1.5×amount + level/2.
 Filling all 3 adds +50% of the crates' coins and xp, then the ship leaves 4 s later. `World/ShipView.cs`: sails in along the lane
