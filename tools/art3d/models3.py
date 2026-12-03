@@ -217,8 +217,8 @@ def _wheat_clump(x, y, seed, stage):
         a = k * math.tau / n + r.uniform(-0.3, 0.3)
         rr = 0.03 if k else 0.0
         bx, by = x + math.cos(a) * rr, y + math.sin(a) * rr
-        h = H * r.uniform(0.85, 1.1)
-        lean = r.uniform(0.0, 0.18)
+        h = H * r.uniform(0.85 if stage == 2 else 0.94, 1.1 if stage == 2 else 1.04)
+        lean = r.uniform(0.0, 0.18 if stage == 2 else 0.09)
         tx, ty = bx + math.cos(a) * lean * h, by + math.sin(a) * lean * h
         st = cyl(0, 0, 0, 0.011, h, gm, verts=6, r_top=0.007)
         d = Vector((tx - bx, ty - by, h))
@@ -315,7 +315,7 @@ def _pumpkin_plant(x, y, seed, stage):
         bx, by = x + math.cos(ca) * 0.07, y + math.sin(ca) * 0.07
         leaf(bx, by, 0.07, L, L * 0.85, a, 18, fm, seed=seed + k, thick=0.18)
     if stage == 2:
-        _pumpkin(x - 0.03, y - 0.05, 0.06, ('5d9a2c', 'a8d860'), seed)
+        _pumpkin(x - 0.05, y - 0.08, 0.085, ('5d9a2c', 'b4e06a'), seed)
     else:
         _pumpkin(x - 0.05, y - 0.07, 0.15, ('e0661a', 'ffa23a'), seed)
 
@@ -456,25 +456,25 @@ def build_sawmill():
     cbox(x0 - 0.05, y0 - 0.05, ze - 0.07, x0 + 0.02, y1 + 0.05, ze, bm, r=0.012)
     tiled_roof(x0, x1, y0, y1, ze, zr, 'c0703a', '8a4a22', overhang=0.12, rows=4, ridge_axis='X', seed=9, ridge='6b3a1c')
     # saw bench + log + blade
-    cbox(0.6, 0.95, 0.07, 1.45, 1.2, 0.3, mat(WOOD, 0.85), r=0.02)
+    cbox(0.6, 0.6, 0.07, 1.45, 0.85, 0.3, mat(WOOD, 0.85), r=0.02)
     for x in (0.65, 1.4):
         for y in (0.98, 1.17):
             pass
-    ccyl(0.45, 1.075, 0.38, 0.09, 0.62, mat_grad('6e4120', '9c6a3a', 0.9), verts=12, axis='X', bev=0.01)
-    cyl(0.445, 1.075, 0.38, 0.075, 0.006, mat('ecc58e', 0.8), verts=12, axis='X')
-    blade = lathe([(0.17, -0.008), (0.17, 0.008), (0.03, 0.012), (0.0, 0.012)], mat('d9dde2', 0.25, spec=0.8), verts=24)
-    hub = lathe([(0.03, -0.014), (0.03, 0.014), (0.0, 0.014)], mat('e2483d', 0.5), verts=12)
+    ccyl(0.45, 0.725, 0.38, 0.09, 0.62, mat_grad('6e4120', '9c6a3a', 0.9), verts=12, axis='X', bev=0.01)
+    cyl(0.445, 0.725, 0.38, 0.075, 0.006, mat('ecc58e', 0.8), verts=12, axis='X')
+    blade = lathe([(0.21, -0.008), (0.21, 0.008), (0.03, 0.012), (0.0, 0.012)], mat('d9dde2', 0.25, spec=0.8), verts=24)
+    hub = lathe([(0.045, -0.016), (0.045, 0.016), (0.0, 0.016)], mat('e2483d', 0.5), verts=12)
     for o in (blade, hub):
         o.rotation_euler = (math.radians(90), 0, 0)
-        o.location = (1.2, 1.075, 0.32)
+        o.location = (1.2, 0.725, 0.36)
     # teeth ring
-    for k in range(16):
-        a = k * math.tau / 16
+    for k in range(20):
+        a = k * math.tau / 20
         t = box(-0.012, -0.006, -0.012, 0.012, 0.006, 0.012, mat('b8bec6', 0.3, spec=0.8))
         t.rotation_euler = (0, -a, 0)
-        t.location = (1.2 + math.cos(a) * 0.175, 1.075, 0.32 + math.sin(a) * 0.175)
+        t.location = (1.2 + math.cos(a) * 0.215, 0.725, 0.36 + math.sin(a) * 0.215)
     # sawdust
-    sblob(1.25, 0.82, 0.07, 0.18, 0.12, 0.03, mat('f0d19a', 0.95), seed=3, jitter=0.1)
+    sblob(1.3, 0.45, 0.07, 0.16, 0.1, 0.03, mat('f0d19a', 0.95), seed=3, jitter=0.1)
     # log pile outside (-X) and plank stack (front)
     log_pile(0.12, 1.15, axis='Y', n=(3, 2, 1), r=0.07, L=0.5)
     for k in range(4):
@@ -1027,3 +1027,308 @@ def build_cow():
     t.location = (0, 0.3, 0.46)
     sblob(0, 0.36, 0.22, 0.025, 0.025, 0.04, bk, jitter=0)
     return dict(w=224, h=192, origin=(0, 0, 0), bottom_px=40, pivot=(112, 40))
+
+
+# ================================================================== v2 wave: dock, ship, path, clouds
+def rod(p, q, r, material, verts=6):
+    p, q = Vector(p), Vector(q)
+    d = q - p
+    ob = cyl(0, 0, 0, r, d.length, material, verts=verts)
+    ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    ob.location = p
+    return ob
+
+
+def _plank_run(x0, x1, y0, y1, z, pw=0.13, gap=0.018, along='X', cols=('c98a4a', 'b77a3a', 'd69a58'), skip=(), tilt=(),
+               seed=0):
+    """Deck planks lying along `along`, laid side by side across the other axis."""
+    r = random.Random(seed)
+    if along == 'X':
+        n = int((y1 - y0) / (pw + gap))
+        for k in range(n):
+            if k in skip:
+                continue
+            ya = y0 + k * (pw + gap)
+            o = cbox(x0, ya, z - 0.035, x1, ya + pw, z, mat(cols[k % len(cols)], 0.85), r=0.012)
+            if k in tilt:
+                o.rotation_euler = (r.uniform(-0.25, 0.25), r.uniform(0.1, 0.2), 0)
+    else:
+        n = int((x1 - x0) / (pw + gap))
+        for k in range(n):
+            if k in skip:
+                continue
+            xa = x0 + k * (pw + gap)
+            o = cbox(xa, y0, z - 0.035, xa + pw, y1, z, mat(cols[k % len(cols)], 0.85), r=0.012)
+            if k in tilt:
+                o.rotation_euler = (r.uniform(0.1, 0.2), r.uniform(-0.25, 0.25), 0)
+
+
+def build_dock(broken=False):
+    """3x3 pier: local y=3 edge touches land (sand), it runs out over the water toward y=0 and ends in a T-head."""
+    shadow_catcher(10, 1.5, 1.5)
+    Z = 0.26
+    if broken:
+        cols = ('8f8478', '7d7267', 'a0958a')
+        pm = mat('6e655c', 0.9)
+    else:
+        cols = ('c98a4a', 'b77a3a', 'd69a58')
+        pm = mat(WOOD_D, 0.85)
+    # main walkway (planks across the pier, along X)
+    _plank_run(1.05, 1.95, 0.95, 3.0, Z, along='X', cols=cols, skip=(3, 4, 9) if broken else (),
+               tilt=(5, 10) if broken else (), seed=3)
+    # T-head (planks along Y)
+    _plank_run(0.15, 2.85, 0.12, 0.95, Z, along='Y', cols=cols, skip=(2, 7, 8, 15) if broken else (),
+               tilt=(9, 14) if broken else (), seed=4)
+    # stringers under the deck
+    for x in (1.08, 1.92):
+        cbox(x - 0.03, 0.95, Z - 0.1, x + 0.03, 3.0, Z - 0.035, pm, r=0.01)
+    for y in (0.18, 0.88):
+        cbox(0.15, y - 0.03, Z - 0.1, 2.85, y + 0.03, Z - 0.035, pm, r=0.01)
+    # posts (into the water / sand)
+    posts = [(1.06, 1.4), (1.94, 1.4), (1.06, 2.2), (1.94, 2.2), (0.18, 0.15), (2.82, 0.15), (0.18, 0.9), (2.82, 0.9),
+             (1.06, 0.15), (1.94, 0.15)]
+    for k, (x, y) in enumerate(posts):
+        h = Z + (0.16 if (y < 0.3 or x < 0.3 or x > 2.7) else 0.0)
+        o = ccyl(x, y, 0.0, 0.055, h, pm, verts=10, bev=0.012)
+        if broken and k in (5, 7):
+            o.rotation_euler = (0.25, -0.2, 0)
+        cyl(x, y, 0.0, 0.075, 0.025, mat('e8f6ff', 0.5), verts=12)  # water ring
+    if broken:
+        # barricade at the land end + a lone crate
+        for s in (-1, 1):
+            o = cbox(-0.55, -0.025, -0.04, 0.55, 0.025, 0.04, mat('c9b49a', 0.8), r=0.01)
+            o.rotation_euler = (0, s * 0.35, 0)
+            o.location = (1.5, 2.85, Z + 0.25)
+        for x in (1.08, 1.92):
+            cbox(x - 0.03, 2.82, Z, x + 0.03, 2.88, Z + 0.45, pm, r=0.01)
+        cbox(1.35, 2.78, Z + 0.15, 1.65, 2.8, Z + 0.32, mat('e2483d', 0.7), r=0.01)  # red 'closed' board
+        crate(2.4, 0.5, Z, 0.2, rot=0.4)
+        return dict(w=768, h=448, origin=(0, 0, 0), bottom_px=0)
+    # ropes between the T-head posts
+    rope = mat('e2cf9a', 0.9)
+    for (a, b) in (((0.18, 0.15), (1.06, 0.15)), ((1.94, 0.15), (2.82, 0.15)), ((0.18, 0.15), (0.18, 0.9)),
+                   ((2.82, 0.15), (2.82, 0.9))):
+        za = Z + 0.13
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, za - 0.06)
+        rod((a[0], a[1], za), mid, 0.012, rope)
+        rod(mid, (b[0], b[1], za), 0.012, rope)
+    # cargo + props on the T-head
+    crate(0.45, 0.55, Z, 0.22, rot=0.1)
+    crate(0.72, 0.5, Z, 0.2, rot=-0.25)
+    crate(0.55, 0.52, Z + 0.22, 0.18, rot=0.3)
+    with grab() as g:
+        barrel(0, 0)
+        sack(0.22, 0.05, 0.9)
+    xform(g.objs, Matrix.Translation((2.35, 0.55, Z)))
+    # lantern post
+    ccyl(1.95, 1.0, Z, 0.03, 0.55, pm, verts=8, bev=0.008)
+    cbox(1.95, 0.985, Z + 0.5, 2.08, 1.015, Z + 0.53, pm, r=0.006)
+    lantern(2.07, 1.0, Z + 0.38)
+    # bollard with rope coil + life ring
+    ccyl(1.5, 0.22, Z, 0.06, 0.12, mat('4a4a4a', 0.5), verts=12, bev=0.015)
+    lathe([(0.08, Z + 0.01), (0.1, Z + 0.03), (0.08, Z + 0.05), (0.06, Z + 0.03)], rope, verts=16, cx=1.5, cy=0.22)
+    ring = torus_arc(0.1, 0.03, 0, math.tau, mat('f6f1e6', 0.6), seg=24)
+    ring.rotation_euler = (0, 0, math.radians(90))
+    ring.location = (1.03, 1.6, Z + 0.15)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        o = torus_arc(0.1, 0.032, a - 0.25, a + 0.25, mat('e2483d', 0.6), seg=6)
+        o.rotation_euler = (0, 0, math.radians(90))
+        o.location = (1.03, 1.6, Z + 0.15)
+    return dict(w=768, h=448, origin=(0, 0, 0), bottom_px=0)
+
+
+def _hull_halfwidth(t, W):
+    """t = 0 at the bow, 1 at the stern."""
+    if t < 0.42:
+        u = t / 0.42
+        return W * max(0.03, math.sqrt(1 - (1 - u) ** 2))
+    return W * (1 - 0.18 * ((t - 0.42) / 0.58) ** 2)
+
+
+def build_ship(reverse=False, catcher=True):
+    """Cozy cargo sailing ship along the grid X axis, bow toward -X (screen down-left); reverse -> bow toward +X.
+    Origin = hull centre at the waterline (pivot)."""
+    if catcher:
+        shadow_catcher(8, 0, 0)
+    L, W, D = 4.4, 0.78, 0.5
+    n = 22
+    hull_m = mat_grad('6b3c1c', 'b0743a', 0.75, 0.0, 1.0)
+    deck_m = mat('d9a464', 0.8)
+    with grab() as g:
+        vs, fs = [], []
+        for i in range(n + 1):
+            t = i / n
+            x = -L / 2 + L * t
+            w = _hull_halfwidth(t, W)
+            vs += [(x, -w * 0.72, 0.0), (x, -w, D), (x, w, D), (x, w * 0.72, 0.0)]
+        top = []
+        for i in range(n):
+            a, b = 4 * i, 4 * (i + 1)
+            fs += [(a, b, b + 1, a + 1), (a + 1, b + 1, b + 2, a + 2), (a + 2, b + 2, b + 3, a + 3), (a + 3, b + 3, b, a)]
+            top.append(len(fs) - 3)
+        fs += [(0, 1, 2, 3), (4 * n + 3, 4 * n + 2, 4 * n + 1, 4 * n)]
+        hull = mesh_obj('hull', vs, fs, hull_m)
+        hull.data.materials.append(deck_m)
+        for fi in top:
+            hull.data.polygons[fi].material_index = 1
+        rbevel(hull, 0.02, 2)
+        # painted stripe + bulwark rail
+        for (z0, z1, col, out) in ((0.26, 0.33, 'f6f1e6', 0.012), (D, D + 0.13, '8a4f22', 0.0)):
+            sv, sf = [], []
+            outline = []
+            for i in range(n + 1):
+                t = i / n
+                outline.append((-L / 2 + L * t, -(_hull_halfwidth(t, W)), t))
+            for i in range(n, -1, -1):
+                t = i / n
+                outline.append((-L / 2 + L * t, _hull_halfwidth(t, W), t))
+            for (x, y, t) in outline:
+                f0 = 0.72 + 0.28 * z0 / D if z1 <= D + 0.001 else 1.0
+                f1 = 0.72 + 0.28 * min(z1, D) / D if z1 <= D + 0.001 else 1.0
+                s = 1 if y >= 0 else -1
+                w = abs(y)
+                sh = 0.12 * (1 - t) ** 3 + 0.05 * t ** 4 if z0 >= D else 0.0
+                sv += [(x, s * (w * f0 + out), z0), (x, s * (w * f1 + out), z1 + sh)]
+            m = len(outline)
+            for i in range(m - 1):
+                sf.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+            ob = mesh_obj('strip', sv, sf, mat(col, 0.8))
+            so = ob.modifiers.new('sol', 'SOLIDIFY')
+            so.thickness = 0.035
+            rbevel(ob, 0.008, 2)
+        # foam at the waterline
+        fv, ff = [], []
+        ring = []
+        for i in range(n + 1):
+            t = i / n
+            ring.append((-L / 2 + L * t, -_hull_halfwidth(t, W) * 0.72))
+        for i in range(n, -1, -1):
+            t = i / n
+            ring.append((-L / 2 + L * t, _hull_halfwidth(t, W) * 0.72))
+        for (x, y) in ring:
+            s = 1 if y >= 0 else -1
+            fv += [(x, y, 0.004), (x - (0.12 if x < -L / 2 + 0.6 else 0.0), y + s * 0.09, 0.004)]
+        for i in range(len(ring) - 1):
+            ff.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+        mesh_obj('foam', fv, ff, mat('ffffff', 0.6))
+        # bowsprit
+        rod((-L / 2 + 0.2, 0, D + 0.12), (-L / 2 - 0.55, 0, D + 0.35), 0.035, mat(WOOD_D), verts=8)
+        # stern cabin with a little roof + round windows
+        cx0, cx1 = L / 2 - 1.05, L / 2 - 0.2
+        cbox(cx0, -0.45, D, cx1, 0.45, D + 0.42, mat('e8c590', 0.85), r=0.03)
+        tiled_roof(cx0, cx1, -0.45, 0.45, D + 0.42, D + 0.68, 'e05a48', 'b0382e', overhang=0.08, rows=2, ridge_axis='X',
+                   seed=31, ridge='8a2a22')
+        for xx in (cx0 + 0.22, cx0 + 0.55):
+            o = ccyl(xx, -0.46, D + 0.22, 0.07, 0.03, mat(WOOD_D), verts=14, axis='Y', bev=0.006)
+            o.location = (xx, -0.43, D + 0.22)
+            o2 = cyl(xx, -0.47, D + 0.22, 0.05, 0.01, mat('ffd36b', 0.4, emit=0.8), verts=14, axis='Y')
+            o2.location = (xx, -0.465 + 0.01, D + 0.22)
+        cbox(cx0 - 0.03, -0.12, D, cx0 + 0.01, 0.12, D + 0.32, mat(WOOD_D), r=0.01)
+        lantern(L / 2 - 0.05, 0, D + 0.25)
+        # cargo on deck
+        for (x, y, z, s, rr) in ((-0.95, -0.25, D, 0.26, 0.1), (-0.95, 0.12, D, 0.24, -0.2), (-0.62, -0.1, D, 0.24, 0.3),
+                                 (-0.95, -0.08, D + 0.26, 0.2, 0.5)):
+            crate(x, y, z, s, rot=rr)
+        with grab() as gb:
+            barrel(0, 0, 1.1)
+            sack(0.0, 0.26, 1.0)
+        xform(gb.objs, Matrix.Translation((0.55, -0.15, D)))
+        # mast, yard, sail, flag
+        mx = -0.15
+        mh = 2.35
+        ccyl(mx, 0, D, 0.055, mh, mat_grad('7a4a22', 'b0743a', 0.8), verts=10, r_top=0.035, bev=0.01)
+        z0, z1 = D + 0.75, D + 2.0
+        rod((mx - 0.06, -0.95, z1 + 0.04), (mx - 0.06, 0.95, z1 + 0.04), 0.03, mat(WOOD_D), verts=8)
+        rod((mx - 0.06, -0.8, z0 - 0.04), (mx - 0.06, 0.8, z0 - 0.04), 0.025, mat(WOOD_D), verts=8)
+        NU, NV = 10, 8
+        sv, sf, smi = [], [], []
+        for j in range(NV + 1):
+            v = j / NV
+            z = z0 + (z1 - z0) * v
+            hw = 0.8 + 0.12 * v
+            for i in range(NU + 1):
+                u = i / NU
+                y = -hw + 2 * hw * u
+                bulge = 0.32 * (1 - (2 * u - 1) ** 2) * math.sin(math.pi * (0.15 + 0.85 * v))
+                sv.append((mx - 0.1 - bulge, y, z))
+        for j in range(NV):
+            for i in range(NU):
+                a = j * (NU + 1) + i
+                sf.append((a, a + 1, a + NU + 2, a + NU + 1))
+                smi.append(1 if j in (3, 4) else 0)
+        sail = mesh_obj('sail', sv, sf, mat('fbf3e0', 0.85))
+        sail.data.materials.append(mat('e2483d', 0.8))
+        for k, p in enumerate(sail.data.polygons):
+            p.material_index = smi[k]
+        so = sail.modifiers.new('sol', 'SOLIDIFY')
+        so.thickness = 0.02
+        smooth(sail)
+        # jib (triangle mast -> bowsprit tip)
+        jv = [(mx - 0.05, 0, D + 1.95), (-L / 2 - 0.5, 0, D + 0.37), (mx - 0.1, 0, D + 0.6)]
+        jib = mesh_obj('jib', jv, [(0, 1, 2)], mat('fbf3e0', 0.85))
+        jib.modifiers.new('sol', 'SOLIDIFY').thickness = 0.02
+        # rigging
+        rm = mat('6b5a44', 0.9)
+        top = (mx, 0, D + mh)
+        rod(top, (L / 2 - 0.3, 0, D + 0.7), 0.008, rm)
+        for s in (-1, 1):
+            rod((mx, 0, D + 2.1), (mx + 0.1, s * 0.72, D + 0.12), 0.008, rm)
+        # flag
+        fv = [(mx, 0, D + mh - 0.02), (mx, 0, D + mh + 0.22), (mx + 0.38, 0.0, D + mh + 0.12)]
+        fl = mesh_obj('flag', fv, [(0, 1, 2)], mat('e2483d', 0.7))
+        fl.modifiers.new('sol', 'SOLIDIFY').thickness = 0.015
+        sblob(mx, 0, D + mh + 0.24, 0.035, 0.035, 0.035, mat('ffd23f', 0.3), jitter=0)
+    if reverse:
+        xform(g.objs, Matrix.Rotation(math.pi, 4, 'Z'))
+    return dict(w=1024, h=800, origin=(0, 0, 0), bottom_px=240, pivot=(512, 240))
+
+
+def build_path(variant=1):
+    """Flat stone paving on a 1x1 footprint (diamond); drawn flat like fields."""
+    r = random.Random(40 + variant)
+    cols = ['c9c1b3', 'd8d0c2', 'b8b0a2', 'e0d6c4', 'bfb5a3']
+    stones = []
+    if variant == 1:
+        grid = [(0.27, 0.27), (0.73, 0.27), (0.27, 0.73), (0.73, 0.73)]
+        size = 0.2
+    elif variant == 2:
+        grid = [(0.22 + 0.28 * i, 0.22 + 0.28 * j) for i in range(3) for j in range(3)]
+        size = 0.15
+    else:
+        grid = [(0.3, 0.25), (0.72, 0.3), (0.5, 0.55), (0.25, 0.72), (0.75, 0.76), (0.5, 0.88), (0.12, 0.47),
+                (0.88, 0.55), (0.5, 0.18)]
+        size = 0.14
+    for k, (x, y) in enumerate(grid):
+        x += r.uniform(-0.03, 0.03)
+        y += r.uniform(-0.03, 0.03)
+        s = size * r.uniform(0.9, 1.08)
+        nv = r.choice([6, 7, 8])
+        rot = r.uniform(0, 1)
+        prof = [(s, 0.0), (s * 1.0, 0.03), (s * 0.85, 0.05), (0.0, 0.055)]
+        ob = lathe(prof, mat_grad('a8a092', cols[r.randrange(len(cols))], 0.9), verts=nv, cx=x, cy=y, rot=rot)
+        for v in ob.data.vertices:  # irregular outline
+            dx, dy = v.co.x - x, v.co.y - y
+            k2 = 1 + 0.12 * math.sin(3 * math.atan2(dy, dx) + rot * 7)
+            v.co.x, v.co.y = x + dx * k2, y + dy * k2
+        rbevel(ob, 0.01, 2)
+    return dict(w=256, h=144, origin=(0, 0, 0), bottom_px=0)
+
+
+def build_cloud(variant=1):
+    r = random.Random(60 + variant)
+    cm = mat_grad('d6e4f2', 'ffffff', 0.9, 0.0, 1.0)
+    n = (5, 7, 6)[variant - 1]
+    span = (1.6, 2.4, 2.0)[variant - 1]
+    for k in range(n):
+        t = k / (n - 1) - 0.5
+        x = t * span + r.uniform(-0.1, 0.1)
+        y = -t * span * 0.35 + r.uniform(-0.15, 0.15)
+        rr = (0.42 - abs(t) * 0.35) * r.uniform(0.85, 1.15)
+        o = blob(x, y, rr * 0.7, rr, rr * 0.9, rr * 0.95, cm, subdiv=2, jitter=0.05, seed=k + variant * 10,
+                 flat_bottom=0.45)
+        rbevel(o, 0.01, 1)
+        for p in o.data.polygons:
+            p.use_smooth = False
+    w = (512, 768, 640)[variant - 1]
+    return dict(w=w, h=w // 2 + 64, origin=(0, 0, 0.35), bottom_px=(w // 2 + 64) / 2, pivot=(w / 2, (w // 2 + 64) / 2))

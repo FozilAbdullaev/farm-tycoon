@@ -339,3 +339,9 @@ radius ~32), `ui_panel_dark` 128×128 (semi-transparent dark brown), `ui_button_
 `ui_slot` 96×96 (rounded inset square), `ui_tab` 128×64, `ui_bubble` 96×110 (white speech bubble pointing down; icon goes inside),
 `ui_badge` 48×48 (red circle), `ui_shadow` 128×64 (soft ellipse).
 FX: `fx_sparkle` 64×64, `fx_dust` 64×64.
+
+**v2 additions (SPEC_V2, 3D-rendered, pivots in pivots.json):** `bld_dock` / `bld_dock_broken` 768×448 (3×3 pier; local +y edge
+= land, runs out over the water; pivot = front vertex (384,0)), `obj_ship` (bow toward screen down-left, −X) / `obj_ship_r`
+(bow up-right, +X) 1024×800, pivot (512,240) = hull centre at the waterline, `deco_path_1..3` 256×144 (shop sprite for the
+`path` decoration; flat, pivot (128,0), pick the variant by position hash), `fx_cloud_1..3` 512/768/640 wide (alpha 0.9,
+pivot centre), icons `icon_ship`, `icon_boost`, `icon_daily`, `icon_move`, `icon_demolish`, `icon_music`, `icon_sound` 96×96.

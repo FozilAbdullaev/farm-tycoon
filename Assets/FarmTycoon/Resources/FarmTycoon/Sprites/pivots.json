@@ -31,6 +31,16 @@
    "py": 0.0
   },
   {
+   "name": "bld_dock",
+   "px": 384.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_dock_broken",
+   "px": 384.0,
+   "py": 0.0
+  },
+  {
    "name": "bld_field",
    "px": 256.0,
    "py": 0.0
@@ -151,6 +161,21 @@
    "py": 0.0
   },
   {
+   "name": "deco_path_1",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
+   "name": "deco_path_2",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
+   "name": "deco_path_3",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
    "name": "deco_scarecrow",
    "px": 128.0,
    "py": 0.0
@@ -161,6 +186,21 @@
    "py": 0.0
   },
   {
+   "name": "fx_cloud_1",
+   "px": 256.0,
+   "py": 160.0
+  },
+  {
+   "name": "fx_cloud_2",
+   "px": 384.0,
+   "py": 224.0
+  },
+  {
+   "name": "fx_cloud_3",
+   "px": 320.0,
+   "py": 192.0
+  },
+  {
    "name": "fx_dust",
    "px": 32.0,
    "py": 32.0
@@ -169,6 +209,11 @@
    "name": "fx_sparkle",
    "px": 32.0,
    "py": 32.0
+  },
+  {
+   "name": "icon_boost",
+   "px": 48.0,
+   "py": 48.0
   },
   {
    "name": "icon_bread",
@@ -216,6 +261,16 @@
    "py": 48.0
   },
   {
+   "name": "icon_daily",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_demolish",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
    "name": "icon_egg",
    "px": 48.0,
    "py": 48.0
@@ -232,6 +287,16 @@
   },
   {
    "name": "icon_milk",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_move",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_music",
    "px": 48.0,
    "py": 48.0
   },
@@ -257,6 +322,16 @@
   },
   {
    "name": "icon_settings",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_ship",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_sound",
    "px": 48.0,
    "py": 48.0
   },
@@ -314,6 +389,16 @@
    "name": "obj_rock",
    "px": 128.0,
    "py": 64.0
+  },
+  {
+   "name": "obj_ship",
+   "px": 512.0,
+   "py": 240.0
+  },
+  {
+   "name": "obj_ship_r",
+   "px": 512.0,
+   "py": 240.0
   },
   {
    "name": "obj_sign_sale",

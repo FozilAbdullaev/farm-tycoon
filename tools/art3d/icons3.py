@@ -110,15 +110,25 @@ def i_pumpkin():
     leaf(0.05, 0, 0.48, 0.25, 0.2, 30, 10, foliage('3c8f2a', '9fd65a'), seed=2, thick=0.15)
 
 
+def egg_prof(R, H, n=18):
+    """Smooth egg silhouette (wider at the bottom)."""
+    pts = []
+    for k in range(n + 1):
+        th = math.pi * k / n
+        z = H * (1 - math.cos(th)) / 2
+        r = R * math.sin(th) * (1 - 0.18 * (z / H))
+        pts.append((max(r, 0.0), z))
+    return pts
+
+
 def i_egg():
     em = mat_grad('ecdcc4', 'fffaf0', 0.45)
     with grab() as g:
-        lathe([(0.0, 0.0), (0.14, 0.04), (0.2, 0.16), (0.19, 0.28), (0.13, 0.4), (0.0, 0.45)],
-              mat_grad('c98a5a', 'eab88a', 0.5), verts=24, cx=0.0, cy=0.0)
+        lathe(egg_prof(0.2, 0.46), mat_grad('c98a5a', 'eab88a', 0.5), verts=32)
     xform(g.objs, Matrix.Translation((0.2, 0.25, 0.0)) @ Matrix.Rotation(math.radians(-20), 4, 'X'))
     with grab() as g2:
-        lathe([(0.0, 0.0), (0.18, 0.05), (0.25, 0.2), (0.24, 0.35), (0.17, 0.5), (0.0, 0.57)], em, verts=24)
-    xform(g2.objs, Matrix.Rotation(math.radians(55), 4, 'Y'))
+        lathe(egg_prof(0.25, 0.58), em, verts=32)
+    xform(g2.objs, Matrix.Rotation(math.radians(28), 4, 'Y'))
     xform(g.objs + g2.objs, Matrix.Rotation(math.radians(-10), 4, 'Z'))
 
 
@@ -364,6 +374,80 @@ def i_quest():
     face(g.objs, yaw=15, tilt=15)
 
 
+def i_ship():
+    from models3 import build_ship
+    build_ship(reverse=False, catcher=False)
+
+
+def i_boost():
+    pts = [(0.12, 0.55), (-0.3, -0.02), (-0.04, -0.02), (-0.16, -0.55), (0.3, 0.08), (0.04, 0.08)]
+    with grab() as g:
+        extrude_poly(pts, 0.2, mat_grad('f08a10', 'ffe45c', 0.3), bev=0.05, seg=4)
+    face(g.objs, yaw=20, tilt=12)
+
+
+def i_daily():
+    red = mat_grad('b8221a', 'f04a3c', 0.45)
+    gold = mat_grad('e0a01a', 'ffe060', 0.35)
+    with grab() as g:
+        cbox(-0.36, -0.36, 0.0, 0.36, 0.36, 0.5, red, r=0.04)
+        cbox(-0.4, -0.4, 0.46, 0.4, 0.4, 0.62, red, r=0.04)
+        cbox(-0.08, -0.41, 0.0, 0.08, 0.41, 0.63, gold, r=0.02)
+        cbox(-0.41, -0.08, 0.0, 0.41, 0.08, 0.63, gold, r=0.02)
+        for s in (-1, 1):
+            l = sblob(s * 0.15, 0, 0.72, 0.15, 0.07, 0.1, gold, jitter=0)
+            l.rotation_euler = (0, s * 0.5, 0)
+        sblob(0, 0, 0.68, 0.07, 0.07, 0.07, gold, jitter=0)
+    face(g.objs, yaw=0, tilt=0)
+
+
+def i_move():
+    a, w, h = 0.55, 0.09, 0.2
+    pts = [(-w, w), (-w, a - h), (-h, a - h), (0, a), (h, a - h), (w, a - h), (w, w), (a - h, w), (a - h, h), (a, 0),
+           (a - h, -h), (a - h, -w), (w, -w), (w, -(a - h)), (h, -(a - h)), (0, -a), (-h, -(a - h)), (-w, -(a - h)),
+           (-w, -w), (-(a - h), -w), (-(a - h), -h), (-a, 0), (-(a - h), h), (-(a - h), w)]
+    with grab() as g:
+        extrude_poly(pts, 0.18, mat_grad('2f6fc0', '6fb0f0', 0.35), bev=0.04, seg=3)
+    face(g.objs, yaw=20, tilt=12)
+
+
+def i_demolish():
+    """Trash bin (red) - universal 'remove' symbol."""
+    bm = mat_grad('b8221a', 'f04a3c', 0.45)
+    with grab() as g:
+        lathe([(0.26, 0.0), (0.3, 0.65), (0.0, 0.65)], bm, verts=24)
+        for k in range(8):
+            a = k * math.tau / 8
+            o = cbox(-0.025, -0.012, 0.08, 0.025, 0.012, 0.58, mat('8a1812', 0.5), r=0.01)
+            o.rotation_euler = (0, 0, a)
+            o.location = (math.cos(a) * 0.282, math.sin(a) * 0.282, 0)
+        lathe([(0.34, 0.65), (0.34, 0.72), (0.3, 0.75), (0.0, 0.75)], mat_grad('c0c8d2', 'f0f3f6', 0.3, spec=0.6), verts=24)
+        ccyl(0, 0, 0.74, 0.06, 0.07, mat('8d96a2', 0.3), verts=12, bev=0.01)
+    face(g.objs, yaw=0, tilt=0)
+
+
+def i_music():
+    m = mat_grad('6a3fc0', 'a87cff', 0.35)
+    with grab() as g:
+        for x in (-0.25, 0.25):
+            h = sblob(x - 0.07, 0, -0.35 + (0.08 if x > 0 else 0), 0.14, 0.09, 0.1, m, jitter=0)
+            h.rotation_euler = (0, 0.4, 0)
+            cbox(x, -0.035, -0.35 + (0.08 if x > 0 else 0), x + 0.05, 0.035, 0.4 + (0.08 if x > 0 else 0), m, r=0.015)
+        bar = cbox(-0.27, -0.045, 0.3, 0.3, 0.045, 0.42, m, r=0.02)
+        bar.rotation_euler = (0, -0.14, 0)
+    face(g.objs, yaw=20, tilt=12)
+
+
+def i_sound():
+    m = mat_grad('2f6fc0', '6fb0f0', 0.35)
+    with grab() as g:
+        cbox(-0.5, -0.08, -0.14, -0.3, 0.08, 0.14, m, r=0.03)
+        extrude_poly([(-0.32, -0.14), (-0.05, -0.38), (-0.05, 0.38), (-0.32, 0.14)], 0.2, m, bev=0.03)
+        for R in (0.2, 0.38):
+            torus_arc(R, 0.04, -0.8, 0.8, mat_grad('2f9a35', '7ee06a', 0.35), seg=14).location = (0.0, 0, 0)
+    face(g.objs, yaw=20, tilt=12)
+
+
 ICONS = {
     'icon_coin': i_coin, 'icon_xp': i_xp, 'icon_wood': i_wood, 'icon_wheat': i_wheat, 'icon_carrot': i_carrot,
     'icon_corn': i_corn, 'icon_tomato': i_tomato, 'icon_pumpkin': i_pumpkin, 'icon_egg': i_egg, 'icon_milk': i_milk,
@@ -371,4 +455,6 @@ ICONS = {
     'icon_warehouse': i_warehouse, 'icon_orders': i_orders, 'icon_land': i_land, 'icon_settings': i_settings,
     'icon_clock': i_clock, 'icon_check': i_check, 'icon_lock': i_lock, 'icon_upgrade': i_upgrade, 'icon_quest': i_quest,
     'icon_close': i_close, 'icon_storage': i_storage,
+    'icon_ship': i_ship, 'icon_boost': i_boost, 'icon_daily': i_daily, 'icon_move': i_move, 'icon_demolish': i_demolish,
+    'icon_music': i_music, 'icon_sound': i_sound,
 }

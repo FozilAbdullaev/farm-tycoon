@@ -68,7 +68,7 @@ def mockup_full(folder, out, scale=0.5):
     piv = _load_pivots(folder)
     G = 16  # owned clearing [0,G)^2
     # viewport (world units)
-    vx0, vx1, vy0, vy1 = -14.5, 15.5, -3.2, 17.0
+    vx0, vx1, vy0, vy1 = -14.5, 21.5, -5.2, 17.0
     big = Image.new('RGBA', (int((vx1 - vx0) * PX), int((vy1 - vy0) * PX)), (0x4f, 0x8a, 0x3c, 255))
 
     def to_px(wx, wy):
@@ -77,9 +77,9 @@ def mockup_full(folder, out, scale=0.5):
     rng = random.Random(5)
     grass = ['tile_grass_1'] * 6 + ['tile_grass_2'] * 3 + ['tile_grass_3'] * 2
     for s in range(70, -40, -1):
-        for x in range(-16, 34):
+        for x in range(-16, 46):
             y = s - x
-            if y < -12 or y > 34:
+            if y < -20 or y > 34:
                 continue
             if y == -1:
                 t = 'tile_sand'
@@ -143,6 +143,10 @@ def mockup_full(folder, out, scale=0.5):
     unit('animal_cow', 0.8, 9.9)
     unit('animal_cow', 3.6, 10.2, flip=True)
     unit('obj_sign_sale', 17, 4)
+    bld('bld_dock', 9, -3, 3)
+    unit('obj_ship', 12.2, -4.6)
+    for k, (px, py) in enumerate(((13, 10), (13, 11), (14, 11), (15, 11), (7, 9), (6, 9), (8, 9))):
+        flat.append((py, px, 'deco_path_%d' % (k % 3 + 1), None))
     # forest ring
     for x in range(-12, 32):
         for y in range(0, 32):
