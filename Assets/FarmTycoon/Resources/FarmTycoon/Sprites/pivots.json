@@ -1,0 +1,334 @@
+{
+ "items": [
+  {
+   "name": "animal_chicken",
+   "px": 48.0,
+   "py": 14.0
+  },
+  {
+   "name": "animal_cow",
+   "px": 112.0,
+   "py": 40.0
+  },
+  {
+   "name": "bld_bakery",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_barn",
+   "px": 384.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_coop",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_dairy",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_field",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_house",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_kitchen",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_sawmill",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "bld_warehouse",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "char_worker_idle",
+   "px": 80.0,
+   "py": 16.0
+  },
+  {
+   "name": "char_worker_walk1",
+   "px": 80.0,
+   "py": 16.0
+  },
+  {
+   "name": "char_worker_walk2",
+   "px": 80.0,
+   "py": 16.0
+  },
+  {
+   "name": "crop_carrot_1",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_carrot_2",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_carrot_3",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_corn_1",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_corn_2",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_corn_3",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_pumpkin_1",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_pumpkin_2",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_pumpkin_3",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_tomato_1",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_tomato_2",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_tomato_3",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_wheat_1",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_wheat_2",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "crop_wheat_3",
+   "px": 256.0,
+   "py": 0.0
+  },
+  {
+   "name": "deco_flowerbed",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
+   "name": "deco_scarecrow",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
+   "name": "deco_well",
+   "px": 128.0,
+   "py": 0.0
+  },
+  {
+   "name": "fx_dust",
+   "px": 32.0,
+   "py": 32.0
+  },
+  {
+   "name": "fx_sparkle",
+   "px": 32.0,
+   "py": 32.0
+  },
+  {
+   "name": "icon_bread",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_build",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_carrot",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_check",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_cheese",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_clock",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_close",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_coin",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_corn",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_egg",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_land",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_lock",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_milk",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_orders",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_pie",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_pumpkin",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_quest",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_settings",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_storage",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_tomato",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_upgrade",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_warehouse",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_wheat",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_wood",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_worker",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "icon_xp",
+   "px": 48.0,
+   "py": 48.0
+  },
+  {
+   "name": "obj_bush",
+   "px": 128.0,
+   "py": 64.0
+  },
+  {
+   "name": "obj_pine_big",
+   "px": 256.0,
+   "py": 64.0
+  },
+  {
+   "name": "obj_rock",
+   "px": 128.0,
+   "py": 64.0
+  },
+  {
+   "name": "obj_sign_sale",
+   "px": 96.0,
+   "py": 24.0
+  },
+  {
+   "name": "obj_tree_1",
+   "px": 192.0,
+   "py": 64.0
+  },
+  {
+   "name": "obj_tree_2",
+   "px": 192.0,
+   "py": 64.0
+  }
+ ]
+}
