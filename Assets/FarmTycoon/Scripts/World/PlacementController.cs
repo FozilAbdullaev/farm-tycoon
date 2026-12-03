@@ -120,7 +120,10 @@ namespace FarmTycoon
             bool moved = x != X || y != Y;
             X = x; Y = y;
             ghostRoot.position = Iso.FootprintBase(x, y);
-            ghostSr.sortingOrder = Iso.SortOrder(Iso.FootprintCenter(x, y, def.width, def.height).y) + 2000; // above other objects
+            // QA fix: was SortOrder(centerY) + 2000, which still drew the ghost BEHIND buildings in front of it
+            // (body orders span about -3000..0 over the 30×30 grid), so a dragged ghost could vanish. Standing objects
+            // stay below 0 and building bars/bubbles use 0..~3000, so a constant above that is always on top.
+            ghostSr.sortingOrder = 4000;
             bool v = gm.Grid.CanPlace(x, y, def.width, def.height);
             bool changed = v != Valid;
             Valid = v;

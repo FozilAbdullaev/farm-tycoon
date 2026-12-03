@@ -11,7 +11,7 @@ namespace FarmTycoon
     {
         enum Gesture { None, Pending, Pan, DragGhost, Pinch, Ignored }
 
-        const float TapThresholdPx = 10f;
+        const float TapThresholdPx = 10f;  // minimum; scaled up with screen DPI (see TapThreshold)
         const float EdgePanZone = 0.08f;   // fraction of screen size
         const float EdgePanSpeed = 9f;     // world units per second at full push
 
@@ -106,7 +106,8 @@ namespace FarmTycoon
             // ---- held ----
             if (InputHelper.PointerHeld && !InputHelper.PointerDown)
             {
-                if (gesture == Gesture.Pending && (pos - downPos).sqrMagnitude > TapThresholdPx * TapThresholdPx)
+                float tap = TapThreshold;
+                if (gesture == Gesture.Pending && (pos - downPos).sqrMagnitude > tap * tap)
                 {
                     gesture = Gesture.Pan;
                     cam.BeginDrag();
@@ -136,6 +137,19 @@ namespace FarmTycoon
                 // Missed the release event (focus loss etc.): reset.
                 if (gesture == Gesture.Pan) cam.EndDrag();
                 gesture = Gesture.None;
+            }
+        }
+
+        /// <summary>
+        /// QA fix: a fixed 10 px slop is ~1 mm on a 400+ dpi phone, so ordinary finger jitter turned taps into pans
+        /// (fields "didn't react"). Use ~2.5 mm of physical travel, never less than 10 px. Screen.dpi is 0 when unknown.
+        /// </summary>
+        static float TapThreshold
+        {
+            get
+            {
+                float dpi = Screen.dpi;
+                return dpi > 0f ? Mathf.Max(TapThresholdPx, dpi * 0.1f) : TapThresholdPx;
             }
         }
 

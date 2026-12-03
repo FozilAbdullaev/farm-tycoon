@@ -106,7 +106,8 @@ namespace FarmTycoon.UI
             string s = _def != null ? _def.kind.ToString() : "?";
             if (_def != null && _def.kind == BuildingKind.Field)
             {
-                if (string.IsNullOrEmpty(_b.cropId)) s += ":empty";
+                // QA fix: include the player level so the crop list rebuilds (unlocks) on a level-up while open.
+                if (string.IsNullOrEmpty(_b.cropId)) s += ":empty:L" + gm.Level;
                 else s += (gm.IsFieldReady(_b) ? ":ready:" : ":grow:") + _b.cropId;
             }
             return s + ":" + _b.level;
