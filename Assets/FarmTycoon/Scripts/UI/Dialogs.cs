@@ -25,6 +25,10 @@ namespace FarmTycoon.UI
         long _cost = -1;
         Text _costText;
         UIButton _confirmBtn;
+        // QA fix: what the dialog is about, so it closes itself when that goes away (obstacle cleared, plot bought,
+        // progress reset) instead of leaving a dead "Расчистить"/"Купить" button on screen.
+        ObstacleState _obstacle;
+        int _plot = -1;
 
         public static ConfirmDialog Build()
         {
@@ -45,6 +49,8 @@ namespace FarmTycoon.UI
             UIFactory.ClearChildren(_content);
             UIFactory.ClearChildren(_buttons);
             _onConfirm = onConfirm;
+            _obstacle = null;
+            _plot = -1;
             _cost = cost;
             _costText = null;
             _confirmBtn = null;
@@ -135,6 +141,11 @@ namespace FarmTycoon.UI
 
         protected override void LiveUpdate()
         {
+            if (gm != null && ((_obstacle != null && !gm.IsLive(_obstacle)) || (_plot >= 0 && gm.IsPlotOwned(_plot))))
+            {
+                Close();
+                return;
+            }
             if (_costText != null && _cost >= 0 && gm != null)
                 _costText.color = gm.Coins >= _cost ? UIColors.TextDark : UIColors.Bad;
         }
@@ -152,6 +163,7 @@ namespace FarmTycoon.UI
             int price = gm.NextPlotPrice;
             Show("Купить участок?", "icon_land", "Новая земля для полей и построек.\nНа ней будут деревья и камни, которые можно расчистить.",
                 "Купить", UIFactory.BtnGreen, () => gm.BuyPlot(plot), price);
+            _plot = plot;
         }
 
         public void ShowObstacle(ObstacleState o)
@@ -171,12 +183,16 @@ namespace FarmTycoon.UI
                     sprite = o.variant % 2 == 1 ? "obj_tree_2" : "obj_tree_1"; name = "Дерево"; wood = 2; xp = 3;
                     break;
             }
+            // QA: take rewards from Database when available (the switch above is only a fallback copy of SPEC §1).
+            var od = Database.GetObstacle(o.kind);
+            if (od != null) { wood = od.wood; xp = od.xp; name = od.name; }
             var rewards = new List<IconLine>();
             if (wood > 0) rewards.Add(new IconLine("icon_wood", "+" + wood));
             rewards.Add(new IconLine("icon_xp", "+" + xp));
             int cost = gm.GetClearCost(o);
             Show("Расчистить?", sprite, name + " мешает строительству. Убрать?", "Расчистить", UIFactory.BtnGreen,
                 () => gm.ClearObstacle(o), cost, rewards);
+            _obstacle = o;
         }
     }
 

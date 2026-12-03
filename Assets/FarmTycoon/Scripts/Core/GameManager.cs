@@ -114,6 +114,12 @@ namespace FarmTycoon
             if (!Initialized) Initialize();
             if (offlineSeconds > 60) Toast("С возвращением! Ферма работала, пока вас не было.");
             offlineSeconds = 0;
+            // First-run diagnostics in the Editor console (missing/wrong-size sprites, setup, world summary).
+            if (Application.isEditor)
+            {
+                try { SelfTest.Run(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
         }
 
         void OnDestroy()
@@ -162,6 +168,13 @@ namespace FarmTycoon
             if (bldChanged) Raise(OnBuildingsChanged);
 
             if (OrderSystem.Tick(state, now)) Raise(OnOrdersChanged);
+
+            // F9: diagnostics summary (editor and development builds only).
+            if ((Application.isEditor || Debug.isDebugBuild) && SelfTest.HotkeyPressed())
+            {
+                try { SelfTest.Run(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
 
             autosaveTimer += Time.unscaledDeltaTime;
             if (autosaveTimer >= SaveSystem.AutosaveInterval)
