@@ -1,5 +1,58 @@
 # CORE notes
 
+## v2 wave (SPEC_V2) — current
+**Save format v2** (`GameState.version = 2`, `GameState.CurrentVersion`). New fields: `ship` (ShipState), `boostUntil`,
+`dailyStreak`, `lastDailyClaimDay`. `SaveSystem.Load` runs `Migrate()` for `version < 2` (logs "Save migrated v1 -> v2"),
+then `Sanitize()`, which also guarantees exactly one dock at (14,-3) via `EnsureDock()` (so v1 saves get the dock).
+JsonUtility cannot store null: an untouched ship is `!docked && arriveTime == 0`.
+
+**New GameManager API** (exactly SPEC_V2) + extras:
+- Ship: `Ship` (null while level < 5), `OnShipChanged`, `FillShipCrate(i)`, `SendShipAway()`, `ShipSecondsLeft`, `ShipArrivalSecondsLeft`.
+  Extra: `DockBuilding`, `ShipView`.
+- Move/demolish: `CanDemolish(b, out reason)`, `Demolish(b)`, `BeginMove(b)`, `IsMoving`. Extra: `DemolishRefund(b)` (for the confirm dialog), `MoveBuilding` (called by placement).
+- Boost: `BoostActive`, `BoostSecondsLeft`, `BoostCost` (= 200 × level), `ActivateBoost()`, `OnBoostChanged` (start and expiry).
+- Daily: `Daily` (`DailyRewardInfo { streakDay, claimableToday, coins[7], day7Wood }`), `ClaimDaily()`, `OnDailyChanged` (claim, reset, new UTC day).
+- FX: `OnItemsGained(worldPos, id, amount)` — id is an itemId or `"coins"`. Raised on harvest, collect, obstacle wood, sell, order,
+  quest claim, level-up bonus, ship crate, demolish refund, daily. Sources without a world position (sell/order/quest/daily/level-up)
+  use the world point at the screen center.
+
+**Dock & ship.** `dock` is a `BuildingKind.Dock` building (3×3, not in shop, not movable/demolishable, maxLevel 1) at grid (14,-3):
+outside the 30×30 grid, so `WorldGrid` ignores it (no occupancy, placement rules don't apply). Sprite `bld_dock_broken` below level 5,
+`bld_dock` from level 5 (`Database.SpriteFor`, refreshed on `OnBuildingsChanged`, which is raised on the unlock level-up).
+Tapping it while locked toasts "Причал откроется на 5 уровне"; unlocked, it raises `OnBuildingTapped(dock)` → UI opens the ship panel
+(`def.kind == BuildingKind.Dock`). The ship timeline (`Systems/ShipSystem.cs`) is absolute UTC: first ship 20 s after unlock,
+docked 10 min, away 3 min; long absences skip whole missed cycles. 3 crates from `OrderSystem.AvailableItems`, amount 5..10+level
+(÷2 for price ≥ 30, ÷4 for price ≥ 50, ≤ 50% storage), reward coins = price×amount×U(1.5,1.9), xp = 1.5×amount + level/2.
+Filling all 3 adds +50% of the crates' coins and xp, then the ship leaves 4 s later. `World/ShipView.cs`: sails in along the lane
+y = -4.9 from far up-right (sprite `obj_ship`, faces down-left), bobs at the dock, sails back up-right (`obj_ship_r`); 10 s each way.
+Tapping the ship = tapping the dock. The dock shows an `icon_ship` bubble while the ship is in and crates remain.
+
+**Move.** `BeginMove` reuses placement mode (`PlacementController.Moving`); the building's view is hidden and the ghost starts at its spot.
+Validity uses `WorldGrid.CanPlace(..., ignoreUid)`, so its own tiles count as free. Confirm → `MoveBuilding` (state x/y only; crops,
+cycles and level are kept), Cancel → view shown again, nothing changed. Workers drop a job whose building moved.
+**Demolish.** Refund 50% of the price paid for the last building of that type (fields: 40 + 20×(count−1)); finished producer output that
+fits goes to the warehouse; not allowed for warehouse/dock, nor for a house if workers would exceed capacity.
+
+**Speed boost — chosen scheme** (`Systems/BoostSystem.cs`). Times stay absolute; the boost window `[t, boostUntil)` is folded in when an end
+time is computed: real duration for `d` game-seconds starting at `t` with `L = boostUntil − t` left is `d/2` if `d ≤ 2L`, else `d − L`.
+Used for new crops (`PlantInternal`) and producer cycles (`TryStartCycle`, so offline catch-up is exact too). On activation every running
+timer is re-based from now the same way, moving its start time so the progress fraction stays continuous. Nothing happens on expiry.
+Re-activation while active is refused. Unit-tested outside Unity (durations, rebase continuity).
+
+**Daily reward** (`Systems/DailySystem.cs`): UTC day numbers. Claimable once per day; consecutive days advance 1..7 then wrap to 1;
+a missed day restarts at 1. Day 7 also gives 10 wood (as much as fits). The claim saves immediately.
+
+**Stone path** `path`: Decoration 1×1, 10 coins, level 1, max 200, `flat = true` (sorted like fields, footprint-only hit test),
+sprite `deco_path_1..3` by position hash (`variantPrefix`; ghost/shop use `deco_path_1`).
+
+**FX / clouds.** Harvest/collect: sparkle + small sparkle burst. Build: dust puff + the view's dust burst. Move/demolish: dust burst.
+`World/WorldClouds.cs`: 6 clouds drifting in world +x inside bands over the back forest and the front-left forest, fading at band ends,
+sortingOrder 4500 (above the ghost's 4000). Uses `fx_cloud_1..3` if present, else soft circle puffs (never magenta placeholders).
+
+**Self-test** (`Farm Tycoon/Run Self-Test`, F9) also reports save version, ship/boost/daily status and the v2 sprites.
+
+---
+## v1
 ## Isometric (SPEC_ISO) — current
 - **Projection:** `World/Iso.cs` handles it, everywhere. `GridToWorld(x,y) = ((x-y), (x+y)/2)`. `WorldToGrid(w) = (wy + wx/2, wy - wx/2)`. The other helpers are `WorldToTile`, `TileCenter`, `FootprintBase`, `FootprintCenter`, `SortOrder`, `SortOrderGrid`. All game logic stays in grid coordinates.
 - **Ground:** 256×128 diamond tiles at `TileCenter(x,y)`. The lake is on the y<0 side (bottom-right of the screen) and the forest on x<0 (sparse, front-left), x≥30 and y≥30.

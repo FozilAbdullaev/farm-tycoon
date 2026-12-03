@@ -29,13 +29,22 @@ namespace FarmTycoon
             "ui_panel", "ui_panel_dark", "ui_button_green", "ui_button_yellow", "ui_button_red", "ui_button_blue",
             "ui_button_gray", "ui_bar_bg", "ui_bar_fill", "ui_slot", "ui_tab", "ui_bubble", "ui_badge", "ui_shadow",
             "fx_sparkle", "fx_dust",
+            // v2 (SPEC_V2)
+            "bld_dock_broken", "obj_ship", "obj_ship_r", "fx_cloud_1", "fx_cloud_2", "fx_cloud_3",
+            "icon_ship", "icon_boost", "icon_daily", "icon_move", "icon_demolish", "icon_music", "icon_sound",
         };
 
         /// <summary>Every sprite name the game asks SpriteLibrary for (fixed list + names derived from Database).</summary>
         public static List<string> ExpectedSprites()
         {
             var list = new List<string>(FixedSprites);
-            for (int i = 0; i < Database.Buildings.Count; i++) AddUnique(list, Database.Buildings[i].sprite);
+            for (int i = 0; i < Database.Buildings.Count; i++)
+            {
+                var d = Database.Buildings[i];
+                AddUnique(list, d.sprite);
+                if (d.variantPrefix != null)
+                    for (int v = 1; v <= d.variants; v++) AddUnique(list, d.variantPrefix + v);
+            }
             for (int i = 0; i < Database.Crops.Count; i++)
                 for (int st = 1; st <= 3; st++) AddUnique(list, Database.Crops[i].StageSprite(st));
             for (int i = 0; i < Database.Items.Count; i++) AddUnique(list, Database.Items[i].icon);
@@ -51,9 +60,13 @@ namespace FarmTycoon
         {
             if (name.StartsWith("tile_")) return 256;
             if (name.StartsWith("crop_")) return 512; // same canvas as the 2×2 field
+            if (name == "bld_dock_broken") return 256 * 3;
             if (name.StartsWith("bld_") || name.StartsWith("deco_"))
                 for (int i = 0; i < Database.Buildings.Count; i++)
-                    if (Database.Buildings[i].sprite == name) return 256 * Database.Buildings[i].width;
+                {
+                    var d = Database.Buildings[i];
+                    if (d.sprite == name || (d.variantPrefix != null && name.StartsWith(d.variantPrefix))) return 256 * d.width;
+                }
             return 0;
         }
 
@@ -188,6 +201,11 @@ namespace FarmTycoon
                           (gm.Workers != null ? " (agents " + gm.Workers.Agents.Count + ")" : ""));
             sb.AppendLine("  player: level " + s.level + " xp " + s.xp + "/" + gm.XpToNext + ", coins " + s.coins +
                           ", storage " + gm.StorageUsed + "/" + gm.StorageCapacity + ", quest #" + (s.questIndex + 1));
+            var sh = gm.Ship;
+            sb.AppendLine("  v2: save v" + s.version + ", ship " + (sh == null ? "locked (dock at level " + Database.DockUnlockLevel + ")" :
+                              sh.docked ? "docked, leaves in " + gm.ShipSecondsLeft.ToString("0") + "s" : "away, arrives in " + gm.ShipArrivalSecondsLeft.ToString("0") + "s") +
+                          ", boost " + (gm.BoostActive ? gm.BoostSecondsLeft.ToString("0") + "s left" : "off") +
+                          ", daily day " + gm.Daily.streakDay + (gm.Daily.claimableToday ? " (claimable)" : " (claimed)"));
 
             // Building counts by def.
             var counts = new StringBuilder();
@@ -203,7 +221,7 @@ namespace FarmTycoon
             foreach (var b in s.buildings)
             {
                 var def = Database.GetBuilding(b.defId);
-                if (def == null) continue;
+                if (def == null || def.kind == BuildingKind.Dock) continue; // the dock sits on the lake, outside the grid
                 for (int x = b.x; x < b.x + def.width; x++)
                     for (int y = b.y; y < b.y + def.height; y++)
                     {
