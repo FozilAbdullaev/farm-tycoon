@@ -69,6 +69,14 @@ job('obj_rock', 'model', M.build_rock)
 job('obj_bush', 'model', M.build_bush)
 job('obj_sign_sale', 'model', M.build_sign_sale)
 job('obj_pine_big', 'model', M.build_pine_big)
+# v2 wave: dock, ship, paths, clouds ---------------------------------------------------------------
+job('bld_dock', 'model', lambda: M.build_dock(False))
+job('bld_dock_broken', 'model', lambda: M.build_dock(True))
+job('obj_ship', 'model', lambda: M.build_ship(False))
+job('obj_ship_r', 'model', lambda: M.build_ship(True))
+for v in (1, 2, 3):
+    job('deco_path_%d' % v, 'model', lambda v=v: M.build_path(v))
+    job('fx_cloud_%d' % v, 'model', lambda v=v: M.build_cloud(v), alpha=0.9)
 # characters / animals ---------------------------------------------------------------------------
 job('char_worker_idle', 'model', lambda: M.build_worker(0))
 job('char_worker_walk1', 'model', lambda: M.build_worker(1))
@@ -166,7 +174,7 @@ def render_icon(name, j, size=96):
     dg = bpy.context.evaluated_depsgraph_get()
     xs, ys, pts = [], [], []
     for ob in sc.objects:
-        if ob.type != 'MESH':
+        if ob.type != 'MESH' or ob.is_shadow_catcher:
             continue
         ev = ob.evaluated_get(dg)
         me = ev.to_mesh()
@@ -217,6 +225,8 @@ def run(name):
         img, _, piv = render_tile(name, j)
     elif k == 'model':
         img, _, piv = render_model(name, j)
+        if j.get('alpha'):
+            img.putalpha(img.getchannel('A').point(lambda v: int(v * j['alpha'])))
     elif k == 'crop':
         img, _, piv = render_crop(name, j)
     elif k == 'icon':
