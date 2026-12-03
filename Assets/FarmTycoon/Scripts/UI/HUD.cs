@@ -100,6 +100,25 @@ namespace FarmTycoon.UI
 
         public void MarkDirty() { _dirty = true; }
 
+        /// <summary>Where flying icons for this id land: "coins", "wood", "xp", any other item → storage.</summary>
+        public RectTransform TargetFor(string id)
+        {
+            Image img;
+            if (id == "coins") img = _coinIcon;
+            else if (id == "wood") img = _woodIcon;
+            else if (id == "xp") img = _star;
+            else img = _storageIcon;
+            return img != null ? img.rectTransform : null;
+        }
+
+        /// <summary>Little punch on the pill a flying icon just reached.</summary>
+        public void Bump(string id)
+        {
+            var t = TargetFor(id);
+            if (t != null) UIAnim.Punch(t, 0.3f, 0.3f);
+            _dirty = true;
+        }
+
         void Update()
         {
             if (gm == null) return;

@@ -27,6 +27,8 @@ namespace FarmTycoon.UI
         public static PlacementBar Placement { get; private set; }
         public static ToastLayer Toasts { get; private set; }
         public static FloatingTextLayer Floats { get; private set; }
+        public static FlyingIconLayer Flying { get; private set; }
+        public static BoostCard Boost { get; private set; }
 
         public static ShopPanel Shop { get; private set; }
         public static BuildingPanel Building { get; private set; }
@@ -34,6 +36,8 @@ namespace FarmTycoon.UI
         public static OrdersPanel Orders { get; private set; }
         public static WorkersPanel Workers { get; private set; }
         public static SettingsPanel Settings { get; private set; }
+        public static ShipPanel Ship { get; private set; }
+        public static DailyRewardPopup Daily { get; private set; }
         public static ConfirmDialog Confirm { get; private set; }
         public static LevelUpPopup LevelUp { get; private set; }
 
@@ -91,10 +95,12 @@ namespace FarmTycoon.UI
             // ---- HUD widgets
             Hud = HUD.Create(HudLayer);
             Quest = QuestWidget.Create(HudLayer);
+            Boost = BoostCard.Create(HudLayer);
             Menu = SideMenu.Create(HudLayer);
             Placement = PlacementBar.Create(HudLayer);
             Floats = FloatingTextLayer.Create(FloatLayer);
             Toasts = ToastLayer.Create(TopLayer);
+            Flying = FlyingIconLayer.Create(TopLayer); // above modals (rewards claimed inside panels fly over them)
 
             // ---- modals
             Shop = ShopPanel.Build();
@@ -103,6 +109,8 @@ namespace FarmTycoon.UI
             Orders = OrdersPanel.Build();
             Workers = WorkersPanel.Build();
             Settings = SettingsPanel.Build();
+            Ship = ShipPanel.Build();
+            Daily = DailyRewardPopup.Build();
             LevelUp = LevelUpPopup.Build();
             Confirm = ConfirmDialog.Build(); // last: dialogs open over other panels
 
@@ -195,6 +203,9 @@ namespace FarmTycoon.UI
     public class UIController : MonoBehaviour
     {
         GameManager _gm;
+        float _boundAt;
+        // daily popup auto-shows once per app session (static: survives UIRoot.Build rebuilds)
+        static bool _dailyAutoShown;
 
         public void Bind(GameManager gm)
         {
@@ -219,6 +230,11 @@ namespace FarmTycoon.UI
             gm.OnFloatingText += OnFloatingText;
             gm.OnPlacementModeChanged += OnPlacementMode;
             gm.OnPlacementValidityChanged += OnPlacementValidity;
+            gm.OnShipChanged += OnData;
+            gm.OnBoostChanged += OnBoost;
+            gm.OnDailyChanged += OnDaily;
+            gm.OnItemsGained += OnItemsGained;
+            _boundAt = Time.unscaledTime;
         }
 
         void Unbind()
@@ -242,6 +258,10 @@ namespace FarmTycoon.UI
             gm.OnFloatingText -= OnFloatingText;
             gm.OnPlacementModeChanged -= OnPlacementMode;
             gm.OnPlacementValidityChanged -= OnPlacementValidity;
+            gm.OnShipChanged -= OnData;
+            gm.OnBoostChanged -= OnBoost;
+            gm.OnDailyChanged -= OnDaily;
+            gm.OnItemsGained -= OnItemsGained;
         }
 
         void OnDestroy()
@@ -259,6 +279,8 @@ namespace FarmTycoon.UI
                 UIRoot.MarkAllDirty();
                 if (UIRoot.AnyModalOpen) live.SetInputBlocked(true);
             }
+
+            TryAutoShowDaily();
 
             if (BackPressed())
             {
@@ -280,7 +302,37 @@ namespace FarmTycoon.UI
 #endif
         }
 
+        void TryAutoShowDaily()
+        {
+            if (_dailyAutoShown || _gm == null || UIRoot.Daily == null) return;
+            if (Time.unscaledTime - _boundAt < 1.0f) return;        // let the world + HUD settle first
+            if (UIRoot.AnyModalOpen || _gm.IsPlacing) return;      // never on top of something the player opened
+            var d = _gm.Daily;
+            if (DailyRewardPopup.IsNull(d)) return;
+            _dailyAutoShown = true;
+            if (d.claimableToday) UIRoot.OpenExclusive(UIRoot.Daily);
+        }
+
         // ------------------------------------------------------------------ handlers
+
+        void OnBoost()
+        {
+            if (UIRoot.Boost != null) UIRoot.Boost.MarkDirty();
+            OnData();
+        }
+
+        void OnDaily()
+        {
+            if (UIRoot.Menu != null) UIRoot.Menu.MarkDirty();
+            OnData();
+        }
+
+        void OnItemsGained(Vector3 worldPos, string id, int amount)
+        {
+            // panels fly their own rewards from the button; world sources would start under the dim
+            if (UIRoot.Flying == null || UIRoot.AnyModalOpen) return;
+            UIRoot.Flying.SpawnFromWorld(worldPos, id, amount);
+        }
 
         void OnData()
         {
@@ -303,7 +355,13 @@ namespace FarmTycoon.UI
 
         void OnBuildingTapped(BuildingState b)
         {
-            if (b == null || UIRoot.Building == null) return;
+            if (b == null) return;
+            if (b.defId == "dock")
+            {
+                if (UIRoot.Ship != null) UIRoot.Ship.ShowShip();
+                return;
+            }
+            if (UIRoot.Building == null) return;
             UIRoot.Building.Show(b);
         }
 
@@ -334,6 +392,7 @@ namespace FarmTycoon.UI
             if (UIRoot.Placement != null) UIRoot.Placement.SetVisible(on);
             if (UIRoot.Menu != null) UIRoot.Menu.SetVisible(!on);
             if (UIRoot.Quest != null) UIRoot.Quest.SetSuppressed(on);
+            if (UIRoot.Boost != null) UIRoot.Boost.SetSuppressed(on);
         }
 
         void OnPlacementValidity()
