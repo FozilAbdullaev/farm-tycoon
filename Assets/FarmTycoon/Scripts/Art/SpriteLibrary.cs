@@ -273,6 +273,8 @@ namespace FarmTycoon
             }
             if (name.StartsWith("crop_")) return 4f;
             if (name == "obj_pine_big") return 2.4f;
+            if (name.StartsWith("obj_ship") || name.StartsWith("bld_dock")) return 6f;      // v2 ship (~3×5 tiles)
+            if (name.StartsWith("fx_cloud")) return 5f;
             if (name.StartsWith("deco_") || name.StartsWith("obj_")) return 1.6f;
             if (name.StartsWith("char_")) return 0.9f;
             if (name == "animal_cow") return 1.2f;

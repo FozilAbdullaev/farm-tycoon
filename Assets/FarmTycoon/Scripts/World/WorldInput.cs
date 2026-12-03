@@ -178,6 +178,12 @@ namespace FarmTycoon
 
             BuildingState b;
             ObstacleState o;
+            // v2: tapping the ship opens the dock (the ship is drawn in front of the dock, so it is tested first).
+            if (gm.ShipView != null && gm.ShipView.HitTest(world))
+            {
+                var dock = gm.DockBuilding;
+                if (dock != null) { gm.TapBuilding(dock); return; }
+            }
             var objs = gm.WorldObjects;
             if (objs != null && objs.HitTest(world, out b, out o))
             {

@@ -21,6 +21,9 @@ namespace FarmTycoon
         public int X { get; private set; }
         public int Y { get; private set; }
         public BuildingDef Def { get { return def; } }
+        /// <summary>v2: the existing building being moved (null for a new build).</summary>
+        public BuildingState Moving { get; private set; }
+        int IgnoreUid { get { return Moving != null ? Moving.uid : 0; } }
 
         static readonly Color ValidTint = new Color(0.65f, 1f, 0.65f, 0.8f);
         static readonly Color InvalidTint = new Color(1f, 0.45f, 0.45f, 0.75f);
@@ -41,11 +44,21 @@ namespace FarmTycoon
             ghostRoot.gameObject.SetActive(false);
         }
 
-        public void Begin(BuildingDef d)
+        public void Begin(BuildingDef d) { BeginInternal(d, null); }
+
+        /// <summary>v2 move mode: the ghost shows the building at its current spot; its own tiles count as free.</summary>
+        public void BeginMove(BuildingState b, BuildingDef d)
+        {
+            if (b == null || d == null) return;
+            BeginInternal(d, b);
+        }
+
+        void BeginInternal(BuildingDef d, BuildingState moving)
         {
             if (d == null) return;
             def = d;
-            ghostSr.sprite = SpriteLibrary.Get(d.sprite);
+            Moving = moving;
+            ghostSr.sprite = SpriteLibrary.Get(moving != null ? Database.SpriteFor(d, moving.x, moving.y, gm.Level) : d.sprite);
             spriteHeight = ghostSr.sprite != null ? ghostSr.sprite.bounds.max.y : d.height;
             spriteHalfW = ghostSr.sprite != null ? ghostSr.sprite.bounds.size.x * 0.5f : d.width;
             // Diamond footprint: center of an N×N footprint is N*0.5 units above its front vertex.
@@ -60,12 +73,13 @@ namespace FarmTycoon
             int ox = Mathf.RoundToInt(center.x - d.width * 0.5f), oy = Mathf.RoundToInt(center.y - d.height * 0.5f);
             Vector2Int best = new Vector2Int(ox, oy);
             bool found = false;
+            if (moving != null) { best = new Vector2Int(moving.x, moving.y); found = true; } // start where it stands
             for (int r = 0; r <= 8 && !found; r++)
                 for (int dx = -r; dx <= r && !found; dx++)
                     for (int dy = -r; dy <= r && !found; dy++)
                     {
                         if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r) continue;
-                        if (gm.Grid.CanPlace(ox + dx, oy + dy, d.width, d.height))
+                        if (gm.Grid.CanPlace(ox + dx, oy + dy, d.width, d.height, IgnoreUid))
                         {
                             best = new Vector2Int(ox + dx, oy + dy);
                             found = true;
@@ -74,6 +88,7 @@ namespace FarmTycoon
 
             IsPlacing = true;
             ghostRoot.gameObject.SetActive(true);
+            if (moving != null && gm.WorldObjects != null) gm.WorldObjects.SetBuildingHidden(moving.uid, true);
             X = int.MinValue;
             SetOrigin(best.x, best.y, true);
             bounceT = 0f;
@@ -96,7 +111,7 @@ namespace FarmTycoon
                 bounceT = 0f;
                 return false;
             }
-            bool ok = gm.PlaceBuilding(def.id, X, Y);
+            bool ok = Moving != null ? gm.MoveBuilding(Moving, X, Y) : gm.PlaceBuilding(def.id, X, Y);
             if (ok) End();
             return ok;
         }
@@ -106,6 +121,8 @@ namespace FarmTycoon
             IsPlacing = false;
             Valid = false;
             def = null;
+            if (Moving != null && gm.WorldObjects != null) gm.WorldObjects.SetBuildingHidden(Moving.uid, false);
+            Moving = null;
             ghostRoot.gameObject.SetActive(false);
             gm.NotifyPlacementMode(false);
         }
@@ -124,7 +141,7 @@ namespace FarmTycoon
             // (body orders span about -3000..0 over the 30×30 grid), so a dragged ghost could vanish. Standing objects
             // stay below 0 and building bars/bubbles use 0..~3000, so a constant above that is always on top.
             ghostSr.sortingOrder = 4000;
-            bool v = gm.Grid.CanPlace(x, y, def.width, def.height);
+            bool v = gm.Grid.CanPlace(x, y, def.width, def.height, IgnoreUid);
             bool changed = v != Valid;
             Valid = v;
             ghostSr.color = v ? ValidTint : InvalidTint;
@@ -164,10 +181,12 @@ namespace FarmTycoon
         void Update()
         {
             if (!IsPlacing) return;
+            // v2: the building being moved vanished (reset / demolished elsewhere): leave move mode.
+            if (Moving != null && !gm.IsLive(Moving)) { Cancel(); return; }
             // Re-validate in case the world changed under the ghost (e.g. new obstacle or plot purchase).
             if (def != null)
             {
-                bool v = gm.Grid.CanPlace(X, Y, def.width, def.height);
+                bool v = gm.Grid.CanPlace(X, Y, def.width, def.height, IgnoreUid);
                 if (v != Valid)
                 {
                     Valid = v;

@@ -37,6 +37,13 @@ namespace FarmTycoon
         public event Action<int> OnBuildingPop;     // building uid: view plays a squash animation
         public event Action OnWorldRebuilt;         // after ResetProgress rebuilt everything
 
+        // ---- v2 events (SPEC_V2) ----
+        public event Action OnShipChanged;          // arrived / left / crate filled / dock unlocked
+        public event Action OnBoostChanged;         // boost started or expired
+        public event Action OnDailyChanged;         // claimed, or a new UTC day began
+        /// <summary>FX hook: something was gained at a world position. id = itemId or "coins".</summary>
+        public event Action<Vector3, string, int> OnItemsGained;
+
         // Camera start (WORLD coords): center of the start plot = Iso.GridToWorld(15,15) = (0,15), nudged down for the HUD.
         public const float StartCameraX = 0f, StartCameraY = 14f;
 
@@ -51,6 +58,9 @@ namespace FarmTycoon
         double offlineSeconds;
         double pauseTime;
         int floatFrame = -1, floatStack;
+        bool lastBoostActive;
+        long lastDay;
+        readonly DailyRewardInfo dailyInfo = new DailyRewardInfo();
 
         public GameState State { get { return state; } }
         public WorldGrid Grid { get { return grid; } }
@@ -63,6 +73,7 @@ namespace FarmTycoon
         public AmbientAnimals Animals { get; private set; }
         public PlacementController Placement { get; private set; }
         public WorldInput WorldInput { get; private set; }
+        public ShipView ShipView { get; private set; }
         public CameraController CameraController { get; private set; }
 
         // =============================================================================================
@@ -102,6 +113,9 @@ namespace FarmTycoon
             }
             OrderSystem.EnsureSlots(state);
             OrderSystem.Tick(state, now);
+            ShipSystem.Tick(state, now);
+            lastBoostActive = BoostSystem.IsActive(state, now);
+            lastDay = Database.DayNumber(now);
             grid.Rebuild(state);
 
             BuildWorld();
@@ -168,6 +182,21 @@ namespace FarmTycoon
             if (bldChanged) Raise(OnBuildingsChanged);
 
             if (OrderSystem.Tick(state, now)) Raise(OnOrdersChanged);
+            if (ShipSystem.Tick(state, now)) Raise(OnShipChanged);
+
+            bool boost = BoostSystem.IsActive(state, now);
+            if (boost != lastBoostActive)
+            {
+                lastBoostActive = boost;
+                if (!boost) Toast("Ускорение закончилось");
+                Raise(OnBoostChanged);
+            }
+            long day = Database.DayNumber(now);
+            if (day != lastDay)
+            {
+                lastDay = day;
+                Raise(OnDailyChanged);
+            }
 
             // F9: diagnostics summary (editor and development builds only).
             if ((Application.isEditor || Debug.isDebugBuild) && SelfTest.HotkeyPressed())
@@ -209,6 +238,9 @@ namespace FarmTycoon
             Placement.Init(this);
             WorldInput = gameObject.AddComponent<WorldInput>();
             WorldInput.Init(this);
+            ShipView = CreateChild<ShipView>("Ship");
+            ShipView.Init(this);
+            CreateChild<WorldClouds>("Clouds").Init(this);
 
             var cam = Camera.main;
             if (cam != null)
@@ -232,6 +264,7 @@ namespace FarmTycoon
             AddBuilding(s, "house", 16, 16);
             AddBuilding(s, "field", 12, 13);
             AddBuilding(s, "field", 15, 13);
+            SaveSystem.EnsureDock(s); // v2: pre-placed dock on the lake edge (outside the grid)
             grid.Rebuild(s);
             SpawnObstacles(s, Database.StartPlot, 3, false);
             OrderSystem.EnsureSlots(s);
@@ -434,7 +467,7 @@ namespace FarmTycoon
             f.cropId = crop.id;
             f.lastCropId = crop.id;
             f.plantTime = now;
-            f.readyTime = now + crop.growSeconds;
+            f.readyTime = now + BoostSystem.Duration(state, now, crop.growSeconds);
 
             QuestNotify(QuestType.PlantCrop, crop.id, 1);
             PopBuilding(f.uid);
@@ -468,6 +501,8 @@ namespace FarmTycoon
             QuestNotify(QuestType.HarvestItem, crop.itemId, amount);
             PopBuilding(f.uid);
             WorldFx.Spawn("fx_sparkle", pos, 0.5f, 0.5f, 1.3f, 0.6f);
+            WorldFx.Burst("fx_sparkle", pos, 4, 0.7f);
+            Gained(pos, crop.itemId, amount);
             Raise(OnInventoryChanged);
             Raise(OnBuildingsChanged);
             AddXp(crop.xp, pos);
@@ -496,6 +531,8 @@ namespace FarmTycoon
             Float(pos, "+" + n, Database.GetItem(outItem.itemId).icon);
             PopBuilding(b.uid);
             WorldFx.Spawn("fx_sparkle", pos, 0.5f, 0.5f, 1.3f, 0.6f);
+            WorldFx.Burst("fx_sparkle", pos, 4, 0.7f);
+            Gained(pos, outItem.itemId, n);
             if (b.storedOutput > 0 && !silent) Toast("Склад полон!");
 
             // Buffer has room again: start the next cycle right away.
@@ -534,6 +571,7 @@ namespace FarmTycoon
             if (Economy.GetItemCount(state, itemId) < amount) return Fail("Недостаточно товара", false);
             Economy.RemoveItem(state, itemId, amount);
             state.coins += (long)item.sellPrice * amount;
+            Gained(ScreenCenterWorld(), "coins", item.sellPrice * amount);
             QuestNotify(QuestType.SellAny, itemId, amount);
             Raise(OnInventoryChanged);
             Raise(OnCoinsChanged);
@@ -594,6 +632,7 @@ namespace FarmTycoon
             {
                 Economy.AddItem(state, "wood", d.wood);
                 Float(pos, "+" + d.wood, "icon_wood");
+                Gained(pos, "wood", d.wood);
                 Raise(OnInventoryChanged);
             }
             QuestNotify(QuestType.ClearObstacle, o.kind, 1);
@@ -623,6 +662,7 @@ namespace FarmTycoon
             state.coins += coins;
             OrderSystem.Clear(o, Now + OrderSystem.FulfillCooldown);
             Toast("Заказ выполнен! +" + coins + " монет");
+            Gained(ScreenCenterWorld(), "coins", coins);
             QuestNotify(QuestType.FulfillOrder, null, 1);
             Raise(OnInventoryChanged);
             Raise(OnCoinsChanged);
@@ -648,6 +688,7 @@ namespace FarmTycoon
             if (QuestSystem.Progress(state, q) < q.target) return Fail("Задание ещё не выполнено", false);
 
             state.coins += q.rewardCoins;
+            Gained(ScreenCenterWorld(), "coins", q.rewardCoins);
             state.questIndex++;
             state.questProgress = 0;
             Toast(QuestSystem.Current(state) == null ? QuestSystem.AllDoneText : "Награда получена: +" + q.rewardCoins + " монет");
@@ -685,6 +726,7 @@ namespace FarmTycoon
             var b = AddBuilding(state, defId, x, y);
             grid.Rebuild(state);
             if (def.kind == BuildingKind.Producer) ProductionSystem.TryStartCycle(state, b, def, Now);
+            WorldFx.Spawn("fx_dust", BuildingAnchor(b, 0.2f), 0.6f, 0.8f, 2.2f, 0.3f); // + the view's dust burst
 
             Raise(OnCoinsChanged);
             Raise(OnInventoryChanged);
@@ -723,6 +765,10 @@ namespace FarmTycoon
             Raise(OnObstaclesChanged);
             Raise(OnOrdersChanged);
             Raise(OnWorkersChanged);
+            lastBoostActive = false;
+            Raise(OnShipChanged);
+            Raise(OnBoostChanged);
+            Raise(OnDailyChanged);
             RefreshQuest(true);
             Raise(OnWorldRebuilt);
             SaveGame();
@@ -750,6 +796,11 @@ namespace FarmTycoon
             if (!IsLive(b)) return;
             var def = DefOf(b);
             PopBuilding(b.uid);
+            if (def.kind == BuildingKind.Dock && !ShipSystem.Unlocked(state))
+            {
+                Toast("Причал откроется на " + Database.DockUnlockLevel + " уровне");
+                return;
+            }
             if (def.kind == BuildingKind.Field && IsFieldReady(b)) { Harvest(b); return; }
             if (def.kind == BuildingKind.Producer && b.storedOutput > 0) { Collect(b); return; }
             Raise(OnBuildingTapped, b);
@@ -783,6 +834,232 @@ namespace FarmTycoon
         public void NotifyPlacementValidity() { Raise(OnPlacementValidityChanged); }
 
         // =============================================================================================
+        // v2 API (SPEC_V2): ship & dock, move & demolish, speed boost, daily reward
+        // =============================================================================================
+
+        // ---- ship ----
+        /// <summary>Ship state; null while the dock is locked (level &lt; 5).</summary>
+        public ShipState Ship { get { return state != null && ShipSystem.Unlocked(state) ? state.ship : null; } }
+        public float ShipSecondsLeft
+        {
+            get { var sh = Ship; return sh != null && sh.docked ? Mathf.Max(0f, (float)(sh.leaveTime - Now)) : 0f; }
+        }
+        public float ShipArrivalSecondsLeft
+        {
+            get { var sh = Ship; return sh != null && !sh.docked ? Mathf.Max(0f, (float)(sh.arriveTime - Now)) : 0f; }
+        }
+
+        public BuildingState DockBuilding
+        {
+            get { for (int i = 0; i < state.buildings.Count; i++) if (state.buildings[i].defId == "dock") return state.buildings[i]; return null; }
+        }
+
+        /// <summary>World point above the dock (crate rewards float / fly from here).</summary>
+        Vector3 DockAnchor()
+        {
+            var d = DockBuilding;
+            return d != null ? BuildingAnchor(d, 0.5f) : Iso.GridToWorld(Database.DockX + 1.5f, Database.DockY + 1.5f);
+        }
+
+        public bool FillShipCrate(int crateIndex)
+        {
+            var sh = Ship;
+            if (sh == null) return Fail("Причал откроется на " + Database.DockUnlockLevel + " уровне", false);
+            if (!sh.docked) return Fail("Корабль ещё не прибыл", false);
+            if (crateIndex < 0 || crateIndex >= sh.crates.Count) return false;
+            var c = sh.crates[crateIndex];
+            if (c.filled) return Fail("Ящик уже заполнен", false);
+            if (Economy.GetItemCount(state, c.itemId) < c.amount) return Fail("Не хватает товаров", false);
+
+            Economy.RemoveItem(state, c.itemId, c.amount);
+            c.filled = true;
+            int coins = c.rewardCoins, xp = c.rewardXp;
+            string msg = "Ящик отправлен! +" + coins + " монет";
+            if (ShipSystem.AllFilled(sh))
+            {
+                // Bonus: +50% of all crate rewards; the ship then sails a few seconds later.
+                int sumC = 0, sumX = 0;
+                for (int i = 0; i < sh.crates.Count; i++) { sumC += sh.crates[i].rewardCoins; sumX += sh.crates[i].rewardXp; }
+                int bonusC = Mathf.RoundToInt(sumC * Database.ShipFullBonus), bonusX = Mathf.RoundToInt(sumX * Database.ShipFullBonus);
+                coins += bonusC; xp += bonusX;
+                msg = "Корабль загружен! Бонус +" + bonusC + " монет";
+                sh.leaveTime = Math.Min(sh.leaveTime, Now + ShipSystem.LeaveDelayWhenFull);
+            }
+            state.coins += coins;
+            Vector3 pos = DockAnchor();
+            Float(pos, "+" + coins, "icon_coin");
+            Gained(pos, "coins", coins);
+            WorldFx.Burst("fx_sparkle", pos, 5, 0.9f);
+            Toast(msg);
+            Raise(OnInventoryChanged);
+            Raise(OnCoinsChanged);
+            Raise(OnShipChanged);
+            AddXp(xp, pos + new Vector3(0f, 0.45f, 0f));
+            return true;
+        }
+
+        public void SendShipAway()
+        {
+            var sh = Ship;
+            if (sh == null || !sh.docked) return;
+            ShipSystem.Depart(sh, Now);
+            Toast("Корабль отплыл. Следующий скоро прибудет");
+            Raise(OnShipChanged);
+        }
+
+        // ---- move & demolish ----
+        public bool IsMoving { get { return Placement != null && Placement.IsPlacing && Placement.Moving != null; } }
+
+        public bool CanDemolish(BuildingState b, out string reason)
+        {
+            reason = "";
+            if (!IsLive(b)) { reason = "Здание не найдено"; return false; }
+            var def = DefOf(b);
+            if (def == null || !def.demolishable) { reason = "Это здание нельзя снести"; return false; }
+            if (def.kind == BuildingKind.House && state.workers > WorkerCapacity - Database.HouseWorkerSlots(b.level))
+            {
+                reason = "Работникам негде будет жить";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Refund = 50% of the build cost the player paid for the last building of this type.</summary>
+        public int DemolishRefund(BuildingState b)
+        {
+            var def = DefOf(b);
+            if (def == null) return 0;
+            int cost = def.kind == BuildingKind.Field ? def.cost + 20 * Math.Max(0, CountBuildings(def.id) - 1) : def.cost;
+            return Mathf.RoundToInt(cost * Database.DemolishRefund);
+        }
+
+        public bool Demolish(BuildingState b)
+        {
+            string reason;
+            if (!CanDemolish(b, out reason)) return Fail(reason, false);
+            if (IsMoving && Placement.Moving == b) Placement.Cancel();
+            var def = DefOf(b);
+            int refund = DemolishRefund(b);
+            Vector3 pos = BuildingAnchor(b, 0.3f);
+
+            // Finished producer output is not lost: move what fits into the warehouse.
+            bool inv = false;
+            if (def.kind == BuildingKind.Producer && b.storedOutput > 0 && def.recipe != null)
+            {
+                int n = Math.Min(b.storedOutput, Economy.FreeSpace(state));
+                if (n > 0) { Economy.AddItem(state, def.recipe.output.itemId, n); inv = true; }
+            }
+            b.reserved = false;
+            state.buildings.Remove(b);
+            grid.Rebuild(state);
+            state.coins += refund;
+
+            WorldFx.Burst("fx_dust", pos, 8, 1.0f);
+            if (refund > 0) { Float(pos, "+" + refund, "icon_coin"); Gained(pos, "coins", refund); }
+            Toast(def.name + " снесено");
+            Raise(OnCoinsChanged);
+            if (inv) Raise(OnInventoryChanged);
+            Raise(OnBuildingsChanged);
+            if (def.kind == BuildingKind.House) Raise(OnWorkersChanged);
+            if (def.kind == BuildingKind.Warehouse) Raise(OnInventoryChanged);
+            RefreshQuest(false);
+            return true;
+        }
+
+        /// <summary>Placement mode with the existing building as the ghost; ConfirmPlacement moves it, Cancel keeps it.</summary>
+        public void BeginMove(BuildingState b)
+        {
+            if (Placement == null || !IsLive(b)) return;
+            var def = DefOf(b);
+            if (def == null || !def.movable) { Toast("Это здание нельзя переместить"); return; }
+            if (Placement.IsPlacing) Placement.Cancel();
+            Placement.BeginMove(b, def);
+        }
+
+        /// <summary>Called by PlacementController.Confirm in move mode.</summary>
+        public bool MoveBuilding(BuildingState b, int x, int y)
+        {
+            if (!IsLive(b)) return false;
+            var def = DefOf(b);
+            if (!grid.CanPlace(x, y, def.width, def.height, b.uid)) return Fail("Здесь нельзя строить", false);
+            if (b.x == x && b.y == y) return true;
+            b.x = x; b.y = y;
+            // A worker walking to the old spot notices the new position (WorkerAgent.JobStillValid) and releases its
+            // reservation itself; clearing b.reserved here could let a 2nd worker take it and then be un-reserved.
+            grid.Rebuild(state);
+            WorldFx.Burst("fx_dust", BuildingAnchor(b, 0.15f), 6, 0.9f);
+            PopBuilding(b.uid);
+            Raise(OnBuildingsChanged);
+            return true;
+        }
+
+        // ---- speed boost ----
+        public bool BoostActive { get { return state != null && BoostSystem.IsActive(state, Now); } }
+        public float BoostSecondsLeft { get { return BoostActive ? (float)(state.boostUntil - Now) : 0f; } }
+        public int BoostCost { get { return 200 * state.level; } }
+
+        public bool ActivateBoost()
+        {
+            if (BoostActive) return Fail("Ускорение уже действует", false);
+            int cost = BoostCost;
+            if (state.coins < cost) return Fail("Недостаточно монет", false);
+            state.coins -= cost;
+            BoostSystem.Activate(state, Now);
+            lastBoostActive = true;
+            Toast("Ускорение ×2 на 3 минуты!");
+            Raise(OnCoinsChanged);
+            Raise(OnBoostChanged);
+            Raise(OnBuildingsChanged); // timers were shortened
+            return true;
+        }
+
+        // ---- daily reward ----
+        public DailyRewardInfo Daily
+        {
+            get { DailySystem.Fill(state, Database.DayNumber(Now), dailyInfo); return dailyInfo; }
+        }
+
+        public bool ClaimDaily()
+        {
+            long today = Database.DayNumber(Now);
+            if (DailySystem.ClaimedToday(state, today)) return Fail("Награда уже получена сегодня", false);
+            int day = DailySystem.NextDay(state, today);
+            int coins = Database.DailyCoins[day - 1];
+            state.dailyStreak = day;
+            state.lastDailyClaimDay = today;
+            state.coins += coins;
+            Vector3 pos = ScreenCenterWorld();
+            Gained(pos, "coins", coins);
+            bool inv = false;
+            if (day == Database.DailyCoins.Length)
+            {
+                int wood = Math.Min(Database.DailyDay7Wood, Economy.FreeSpace(state));
+                if (wood > 0) { Economy.AddItem(state, "wood", wood); Gained(pos, "wood", wood); inv = true; }
+                if (wood < Database.DailyDay7Wood) Toast("Склад полон — часть древесины не поместилась");
+            }
+            Toast("Ежедневная награда: +" + coins + " монет");
+            Raise(OnCoinsChanged);
+            if (inv) Raise(OnInventoryChanged);
+            Raise(OnDailyChanged);
+            SaveGame();
+            return true;
+        }
+
+        // ---- FX helpers ----
+        void Gained(Vector3 pos, string id, int amount)
+        {
+            if (amount > 0) Raise(OnItemsGained, pos, id, amount);
+        }
+
+        /// <summary>World point at the screen center (gains that have no world source: orders, quests, daily).</summary>
+        Vector3 ScreenCenterWorld()
+        {
+            var cc = CameraController;
+            if (cc != null && cc.Cam != null) return cc.ScreenToWorld(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            return new Vector3(StartCameraX, StartCameraY, 0f);
+        }
+
+        // =============================================================================================
         // Internals
         // =============================================================================================
 
@@ -790,6 +1067,7 @@ namespace FarmTycoon
         {
             if (amount <= 0) return;
             if (pos.HasValue) Float(pos.Value, "+" + amount, "icon_xp");
+            int prevLevel = state.level;
             state.xp += amount;
             bool leveled = false;
             while (state.level < Database.MaxLevel && state.xp >= Database.XpForLevel(state.level))
@@ -797,6 +1075,7 @@ namespace FarmTycoon
                 state.xp -= Database.XpForLevel(state.level);
                 state.level++;
                 state.coins += 50L * state.level;
+                Gained(ScreenCenterWorld(), "coins", 50 * state.level);
                 leveled = true;
                 Toast("Новый уровень " + state.level + "!");
                 Raise(OnLevelUp, state.level);
@@ -807,6 +1086,14 @@ namespace FarmTycoon
             {
                 Raise(OnCoinsChanged);
                 RefreshQuest(false);
+                if (prevLevel < Database.DockUnlockLevel && state.level >= Database.DockUnlockLevel)
+                {
+                    // v2: the dock gets repaired (sprite swap via OnBuildingsChanged) and the first ship is scheduled.
+                    ShipSystem.Tick(state, Now);
+                    Toast("Причал открыт! Скоро приплывёт корабль");
+                    Raise(OnBuildingsChanged);
+                    Raise(OnShipChanged);
+                }
             }
         }
 
@@ -861,6 +1148,17 @@ namespace FarmTycoon
             for (int i = 0; i < list.Length; i++)
             {
                 try { ((Action)list[i])(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
+        static void Raise<T1, T2, T3>(Action<T1, T2, T3> a, T1 x, T2 y, T3 z)
+        {
+            if (a == null) return;
+            var list = a.GetInvocationList();
+            for (int i = 0; i < list.Length; i++)
+            {
+                try { ((Action<T1, T2, T3>)list[i])(x, y, z); }
                 catch (Exception e) { Debug.LogException(e); }
             }
         }

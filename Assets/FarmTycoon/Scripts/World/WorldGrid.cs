@@ -103,13 +103,17 @@ namespace FarmTycoon
         }
 
         /// <summary>Valid placement: inside grid, fully on owned plots, no buildings/obstacles.</summary>
-        public bool CanPlace(int x, int y, int w, int h)
+        public bool CanPlace(int x, int y, int w, int h) { return CanPlace(x, y, w, h, 0); }
+
+        /// <summary>As CanPlace, but tiles occupied by building ignoreUid count as free (moving that building).</summary>
+        public bool CanPlace(int x, int y, int w, int h, int ignoreUid)
         {
             for (int ix = x; ix < x + w; ix++)
                 for (int iy = y; iy < y + h; iy++)
                 {
                     if (!InBounds(ix, iy)) return false;
-                    if (occ[ix, iy] != 0) return false;
+                    int o = occ[ix, iy];
+                    if (o != 0 && (ignoreUid <= 0 || o != ignoreUid)) return false;
                     if (!IsTileOwned(ix, iy)) return false;
                 }
             return true;

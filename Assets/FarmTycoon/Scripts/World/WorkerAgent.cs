@@ -83,6 +83,7 @@ namespace FarmTycoon
         Mode mode = Mode.Idle;
         Job job = Job.None;
         BuildingState target;
+        int targetX, targetY; // v2: position when the job was taken (a moved building invalidates the walk)
         Vector2 pos, dest;
         float timer, animT, scanTimer;
         Transform body;
@@ -220,6 +221,7 @@ namespace FarmTycoon
         bool JobStillValid()
         {
             if (target == null || !gm.IsLive(target)) return false;
+            if (target.x != targetX || target.y != targetY) return false;
             if (job == Job.Harvest) return gm.IsFieldReady(target);
             if (job == Job.Collect) return target.storedOutput > 0;
             return false;
@@ -264,6 +266,8 @@ namespace FarmTycoon
         {
             Release();
             target = b;
+            targetX = b.x;
+            targetY = b.y;
             job = j;
             b.reserved = true;
             dest = FrontOf(b, true);

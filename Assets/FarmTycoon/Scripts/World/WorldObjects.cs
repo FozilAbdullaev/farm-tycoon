@@ -14,6 +14,7 @@ namespace FarmTycoon
         readonly Dictionary<int, ObstacleView> oviews = new Dictionary<int, ObstacleView>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> toRemove = new List<int>();
+        readonly HashSet<int> hiddenBuildings = new HashSet<int>(); // v2: building being moved (ghost shows instead)
 
         public IEnumerable<BuildingView> BuildingViews { get { return bviews.Values; } }
 
@@ -72,6 +73,7 @@ namespace FarmTycoon
                 v = go.AddComponent<BuildingView>();
                 v.Init(b, animate);
                 bviews[b.uid] = v;
+                if (hiddenBuildings.Contains(b.uid)) go.SetActive(false);
                 if (animate)
                     WorldFx.Burst("fx_dust", gm.BuildingAnchor(b, 0.15f), 6, 0.9f);
             }
@@ -124,6 +126,14 @@ namespace FarmTycoon
             if (bviews.TryGetValue(uid, out v) && v != null) v.Pop();
         }
 
+        /// <summary>Hides/shows a building's view (move mode). Hidden views are not hit-tested.</summary>
+        public void SetBuildingHidden(int uid, bool hidden)
+        {
+            if (hidden) hiddenBuildings.Add(uid); else hiddenBuildings.Remove(uid);
+            BuildingView v;
+            if (bviews.TryGetValue(uid, out v) && v != null) v.gameObject.SetActive(!hidden);
+        }
+
         public BuildingView GetBuildingView(int uid)
         {
             BuildingView v;
@@ -149,7 +159,7 @@ namespace FarmTycoon
 
             foreach (var v in bviews.Values)
             {
-                if (v == null) continue;
+                if (v == null || !v.gameObject.activeSelf) continue;
                 bool onBubble, onFoot;
                 if (!v.HitTest(p, out onBubble, out onFoot)) continue;
                 if (onBubble) { building = v.State; obstacle = null; return true; }

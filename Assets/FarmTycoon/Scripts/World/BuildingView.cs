@@ -15,7 +15,7 @@ namespace FarmTycoon
         SpriteRenderer bodySr, cropSr;
         Transform barRoot, bubbleRoot;
         SpriteRenderer barBg, barFill, bubbleSr, bubbleIcon;
-        string cropSpriteName, bubbleIconName;
+        string cropSpriteName, bubbleIconName, bodySpriteName;
         float spriteHeight, spriteWidth;
         float sortY; // world y of the footprint center (sort point)
         float popT = -1f, buildT = -1f, bubbleT;
@@ -34,9 +34,8 @@ namespace FarmTycoon
 
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
-            bodySr = SpriteLibrary.AddRenderer(body.gameObject, SpriteLibrary.Get(Def.sprite), 0);
-            spriteHeight = bodySr.sprite != null ? bodySr.sprite.bounds.max.y : Def.height;
-            spriteWidth = bodySr.sprite != null ? bodySr.sprite.bounds.size.x : Def.width * 2f;
+            bodySr = SpriteLibrary.AddRenderer(body.gameObject, null, 0);
+            UpdateBodySprite();
 
             if (Def.kind == BuildingKind.Field)
             {
@@ -83,9 +82,10 @@ namespace FarmTycoon
         public void Refresh()
         {
             if (State == null || Def == null) return;
+            UpdateBodySprite(); // v2: dock repaired at level 5, path variant follows the position after a move
             transform.position = Iso.FootprintBase(State.x, State.y);
             sortY = Iso.FootprintCenter(State.x, State.y, Def.width, Def.height).y;
-            bool flat = Def.kind == BuildingKind.Field;
+            bool flat = IsFlat;
             int order = flat ? WorldGrid.FlatSortOrder(sortY) : Iso.SortOrder(sortY);
             bodySr.sortingOrder = order;
             if (cropSr != null) cropSr.sortingOrder = order + 1;
@@ -99,6 +99,19 @@ namespace FarmTycoon
             // Above the sprite top, but never absurdly high for tall art.
             float barY = Mathf.Min(spriteHeight, Def.width * 1.0f + 2.2f) + 0.12f;
             barRoot.localPosition = new Vector3(0f, barY, 0f);
+        }
+
+        bool IsFlat { get { return Def.kind == BuildingKind.Field || Def.flat; } }
+
+        void UpdateBodySprite()
+        {
+            var gm = GameManager.I;
+            string n = Database.SpriteFor(Def, State.x, State.y, gm != null ? gm.Level : 1);
+            if (n == bodySpriteName) return;
+            bodySpriteName = n;
+            bodySr.sprite = SpriteLibrary.Get(n);
+            spriteHeight = bodySr.sprite != null ? bodySr.sprite.bounds.max.y : Def.height;
+            spriteWidth = bodySr.sprite != null ? bodySr.sprite.bounds.size.x : Def.width * 2f;
         }
 
         public void Pop()
@@ -141,6 +154,12 @@ namespace FarmTycoon
                     cropSr.enabled = false;
                     cropSpriteName = null;
                 }
+            }
+            else if (Def.kind == BuildingKind.Dock)
+            {
+                // v2: ship in port with unfilled crates -> bubble invites a tap.
+                var sh = gm.Ship;
+                if (sh != null && sh.docked && !ShipSystem.AllFilled(sh)) bubbleItem = "icon_ship";
             }
             else if (Def.kind == BuildingKind.Producer)
             {
@@ -238,7 +257,7 @@ namespace FarmTycoon
                 onFootprint = true;
                 return true;
             }
-            if (Def.kind == BuildingKind.Field) return false; // flat: footprint only
+            if (IsFlat) return false; // flat (fields, paths): footprint only
             Vector3 b = transform.position;
             float half = spriteWidth * 0.5f * 0.8f;
             // Above the footprint's side vertices only (the lower diamond half is covered by the footprint test).
