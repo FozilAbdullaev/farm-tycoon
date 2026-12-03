@@ -106,9 +106,11 @@ def barrel(x, y, s=1.0):
 def crate(x, y, z=0.0, s=0.18, rot=0.0):
     o = cbox(-s / 2, -s / 2, 0, s / 2, s / 2, s, mat('d9a464', 0.8), r=0.015)
     parts = [o]
-    for zz in (0.0, s - 0.03):
+    for zz in (0.0, s - 0.035):
         parts.append(cbox(-s / 2 - 0.006, -s / 2 - 0.006, zz, s / 2 + 0.006, s / 2 + 0.006, zz + 0.03, mat(WOOD_D, 0.8),
                           r=0.008))
+    parts.append(cbox(-s / 2 + 0.01, -s / 2 + 0.01, s - 0.01, s / 2 - 0.01, s / 2 - 0.01, s + 0.008, mat('e8b878', 0.8),
+                      r=0.01))
     bpy.context.view_layer.update()
     M = mathutils.Matrix.Translation((x, y, z)) @ mathutils.Matrix.Rotation(rot, 4, 'Z')
     for p in parts:
@@ -192,10 +194,12 @@ def door2(x, y, z, w, h, col='4fae4a', face='-Y'):
 
 
 # ------------------------------------------------------------------ thatch roof (chunky straw rows)
-def thatch_roof2(x0, x1, y0, y1, z_eave, z_ridge, overhang=0.24, rows=4, ridge_axis='Y', seed=0, thick=0.07):
+def thatch_roof2(x0, x1, y0, y1, z_eave, z_ridge, overhang=0.24, rows=4, ridge_axis='Y', seed=0, thick=0.07,
+                 material=None, rag_max=0.045, ridge_mat=None, ridge_r=0.1):
     """Each slope = `rows` overlapping chunky straw slabs with ragged lower edges; fat ridge roll on top."""
     rng = random.Random(seed)
-    tm = thatch_mat('Y' if ridge_axis == 'Y' else 'X')
+    tm = material or thatch_mat('Y' if ridge_axis == 'Y' else 'X')
+    rm = ridge_mat or tm
     if ridge_axis == 'Y':
         mid, half = (x0 + x1) / 2, (x1 - x0) / 2
         u0, u1 = y0 - overhang * 0.8, y1 + overhang * 0.8
@@ -222,7 +226,7 @@ def thatch_roof2(x0, x1, y0, y1, z_eave, z_ridge, overhang=0.24, rows=4, ridge_a
             verts, faces = [], []
             for i in range(M + 1):
                 u = u0 + (u1 - u0) * i / M
-                rag = rng.uniform(0.0, 0.045) if 0 < i < M else 0.02
+                rag = rng.uniform(0.0, rag_max) if 0 < i < M else min(0.02, rag_max)
                 for (tt, ww, rg) in ((t0, 0, rag), (t1, 0, 0), (t1, thick, 0), (t0, thick, rag)):
                     p = Vector((a_e, z_e)) + Vn * (tt * Lv - rg) + Wn * (ww + woff)
                     if ridge_axis == 'Y':
@@ -238,9 +242,9 @@ def thatch_roof2(x0, x1, y0, y1, z_eave, z_ridge, overhang=0.24, rows=4, ridge_a
             rbevel(ob, 0.02, 3)
     # ridge roll
     if ridge_axis == 'Y':
-        ccyl(mid, u0 - 0.03, z_ridge + 0.06, 0.1, (u1 - u0) + 0.06, tm, verts=12, axis='Y', bev=0.03)
+        ccyl(mid, u0 - 0.03, z_ridge + 0.06 * ridge_r / 0.1, ridge_r, (u1 - u0) + 0.06, rm, verts=12, axis='Y', bev=0.03)
     else:
-        ccyl(u0 - 0.03, mid, z_ridge + 0.06, 0.1, (u1 - u0) + 0.06, tm, verts=12, axis='X', bev=0.03)
+        ccyl(u0 - 0.03, mid, z_ridge + 0.06 * ridge_r / 0.1, ridge_r, (u1 - u0) + 0.06, rm, verts=12, axis='X', bev=0.03)
 
 
 # ================================================================== tiles (3D tufts only; ground is painted)
@@ -355,7 +359,7 @@ def build_carrots_only2():
 
 
 # ================================================================== house
-def build_house2():
+def build_house2(overhang=0.26):
     shadow_catcher(8, 1, 1)
     x0, x1, y0, y1 = 0.36, 1.66, 0.5, 1.62
     zb, ze, zr = 0.1, 0.52, 1.12
@@ -371,7 +375,7 @@ def build_house2():
     xm = (x0 + x1) / 2
     # gable timber on -Y face
     cbox(xm - 0.03, y0 - 0.03, ze, xm + 0.03, y0 + 0.01, zr - 0.08, tm, r=0.01)
-    thatch_roof2(x0, x1, y0, y1, ze, zr, overhang=0.26, rows=4, ridge_axis='Y', seed=3)
+    thatch_roof2(x0, x1, y0, y1, ze, zr, overhang=overhang, rows=4, ridge_axis='Y', seed=3)
     door2(xm, y0, zb, 0.3, 0.42, col='4fae4a')
     lantern(xm + 0.25, y0 - 0.05, zb + 0.34)
     window2(x0 + 0.28, y0, zb + 0.24, 0.2, 0.2, '-Y', flower_box=True)
@@ -391,7 +395,7 @@ def build_house2():
 
 
 # ================================================================== coop
-def build_coop2():
+def build_coop2(overhang=0.22):
     shadow_catcher(8, 1, 1)
     cbox(0.12, 0.12, 0, 1.88, 0.95, 0.02, mat('f0cc68', 0.95), r=0.01)  # straw yard
     e = 0.1
@@ -410,7 +414,7 @@ def build_coop2():
         box(x - 0.006, y0 - 0.01, zb + 0.02, x + 0.006, y0, ze - 0.02, mat('b0743a', 0.9))
     for x in (x0, x1):
         cbox(x - 0.04, y0 - 0.04, zb, x + 0.04, y0 + 0.04, ze, mat(WOOD_D, 0.85), r=0.015)
-    thatch_roof2(x0, x1, y0, y1, ze, zr, overhang=0.22, rows=3, ridge_axis='X', seed=5)
+    thatch_roof2(x0, x1, y0, y1, ze, zr, overhang=overhang, rows=3, ridge_axis='X', seed=5)
     xm = (x0 + x1) / 2
     cbox(xm - 0.13, y0 - 0.03, zb, xm + 0.13, y0 + 0.005, zb + 0.28, mat(WOOD_D, 0.8), r=0.012)
     box(xm - 0.09, y0 - 0.04, zb + 0.01, xm + 0.09, y0 - 0.02, zb + 0.23, mat('2b1a0e', 0.9))
@@ -431,12 +435,12 @@ def build_coop2():
 
 
 # ================================================================== trees
-def build_pine2(scale=1.3, seed=1):
+def build_pine2(scale=1.3, seed=1, dark='256e34', light='9ccf4a'):
     shadow_catcher(4, 0.5, 0.5)
     cx, cy, s = 0.5, 0.5, scale
     lathe([(0.09 * s, 0), (0.07 * s, 0.05 * s), (0.06 * s, 0.3 * s)], mat('7a4a22', 0.9), verts=8, cx=cx, cy=cy)
     tiers = [(0.16, 0.46, 0.5), (0.42, 0.38, 0.45), (0.65, 0.3, 0.4), (0.86, 0.21, 0.36)]
-    fm = mat_grad('256e34', '9ccf4a', 0.85, 0.05, 1.0)
+    fm = mat_grad(dark, light, 0.85, 0.05, 1.0)
     r = random.Random(seed)
     for i, (z, R, h) in enumerate(tiers):
         z, R, h = z * s, R * s, h * s
@@ -446,11 +450,11 @@ def build_pine2(scale=1.3, seed=1):
     return dict(w=384, h=448, origin=(0, 0, 0), bottom_px=0, pivot=(192, 64))
 
 
-def build_round_tree2(seed=2):
+def build_round_tree2(seed=2, dark='3f8f2a', light='b5e05a'):
     shadow_catcher(4, 0.5, 0.5)
     cx, cy = 0.5, 0.5
     lathe([(0.11, 0), (0.08, 0.06), (0.065, 0.3), (0.06, 0.5)], mat('8a5a2e', 0.9), verts=8, cx=cx, cy=cy)
-    fm = mat_grad('3f8f2a', 'b5e05a', 0.85, 0.1, 0.95)
+    fm = mat_grad(dark, light, 0.85, 0.1, 0.95)
     for i, (dx, dy, z, rr) in enumerate(((0.0, 0.05, 0.86, 0.33), (-0.17, -0.1, 0.68, 0.25), (0.16, -0.12, 0.66, 0.24))):
         sblob(cx + dx, cy + dy, z, rr, rr, rr * 0.92, fm, seed=seed + i, jitter=0.05, subdiv=3)
     return dict(w=384, h=384, origin=(0, 0, 0), bottom_px=0, pivot=(192, 64))
