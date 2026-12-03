@@ -49,3 +49,10 @@ offline progress (2h cap). Debug: Settings panel → "+1000 монет (тест
 Animals needing feed, more crops by level, a market truck/boat that ships orders (dock on the lake), daily rewards,
 sound/music (AudioSource from Resources), particle FX on harvest, an "expedition" boat, decorations giving sell bonuses,
 build-move/demolish, x2 speed boost.
+
+## Update (v2 merged into claude/farm-v1)
+- Art is now the stylized 3D isometric set (tools/art3d, Blender as a Python module); ui_* restyled (tools/ui).
+- v2 features: dock + ship shipments (lvl 5), move/demolish, ×2 boost, daily reward, stone paths, FX, clouds, audio
+  (Scripts/Audio/AudioManager.cs + Resources/FarmTycoon/Audio/*.wav, volumes in PlayerPrefs ft_music_vol/ft_sfx_vol/ft_muted).
+- First run: Console → "Farm Tycoon self-test" summary (also menu Farm Tycoon/Run Self-Test or F9). Fix anything it lists first.
+- See docs/SPEC_V2.md and docs/CORE_NOTES.md ("v2 wave") for contracts and the boost-time scheme.
