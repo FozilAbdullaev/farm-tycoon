@@ -61,8 +61,8 @@ namespace FarmTycoon.UI
 
             var bg = UIFactory.Img(_rt, "ui_panel_dark", null, "Toast");
             var rt = bg.rectTransform;
-            UIFactory.HL(rt, 0f, UIFactory.Pad(44, 44, 20, 24), TextAnchor.MiddleCenter, true, true, false, false);
-            var text = UIFactory.Txt(rt, message, 38, TS.Light, TextAnchor.MiddleCenter, true);
+            UIFactory.HL(rt, 0f, UIFactory.Pad(40, 40, 16, 20), TextAnchor.MiddleCenter, true, true, false, false);
+            var text = UIFactory.Txt(rt, message, 34, TS.Light, TextAnchor.MiddleCenter, true);
             if (message.Length > 34)
             {
                 UIFactory.LE(text, 800, -1);

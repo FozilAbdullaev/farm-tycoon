@@ -15,21 +15,35 @@ namespace FarmTycoon.UI
 
     public static class UIColors
     {
-        public static readonly Color TextDark = new Color32(0x5a, 0x37, 0x1b, 0xff);
-        public static readonly Color TextMuted = new Color32(0x8f, 0x6a, 0x45, 0xff);
-        public static readonly Color OutlineC = new Color32(0x3a, 0x26, 0x18, 0xff);
-        public static readonly Color Good = new Color32(0x2f, 0x9a, 0x2c, 0xff);
-        public static readonly Color Bad = new Color32(0xd8, 0x3a, 0x2a, 0xff);
-        public static readonly Color BadLight = new Color32(0xff, 0x6a, 0x55, 0xff);
-        public static readonly Color Gold = new Color32(0xff, 0xd8, 0x4a, 0xff);
-        public static readonly Color Dim = new Color(0.07f, 0.04f, 0.02f, 0.62f);
+        // Clean light style: warm charcoal text on cream/white cards, soft shadows instead of heavy outlines.
+        public static readonly Color TextDark = new Color32(0x3f, 0x35, 0x2c, 0xff);
+        public static readonly Color TextMuted = new Color32(0x94, 0x86, 0x76, 0xff);
+        public static readonly Color OutlineC = new Color32(0x24, 0x1c, 0x14, 0xff);
+        public static readonly Color Good = new Color32(0x2f, 0xa8, 0x3c, 0xff);
+        public static readonly Color Bad = new Color32(0xe0, 0x45, 0x3a, 0xff);
+        public static readonly Color BadLight = new Color32(0xff, 0x7a, 0x68, 0xff);
+        public static readonly Color Gold = new Color32(0xff, 0xcf, 0x3a, 0xff);
+        public static readonly Color Dim = new Color(0.05f, 0.07f, 0.09f, 0.45f);
         public static readonly Color BarXp = new Color32(0x5c, 0xc0, 0xff, 0xff);
-        public static readonly Color BarGreen = new Color32(0x7c, 0xd0, 0x3e, 0xff);
+        public static readonly Color BarGreen = new Color32(0x6c, 0xd0, 0x4e, 0xff);
         public static readonly Color BarOrange = new Color32(0xff, 0xa8, 0x2e, 0xff);
         public static readonly Color BarRed = new Color32(0xf0, 0x55, 0x40, 0xff);
-        public static readonly Color GreyTint = new Color(0.72f, 0.70f, 0.68f, 1f);
-        public static readonly Color TabOff = new Color(0.82f, 0.74f, 0.62f, 1f);
-        public static readonly Color Highlight = new Color32(0xff, 0xe0, 0x6a, 0xff);
+        public static readonly Color GreyTint = new Color(0.86f, 0.85f, 0.84f, 1f);
+        public static readonly Color TabOff = new Color(0.93f, 0.90f, 0.85f, 1f);
+        public static readonly Color Highlight = new Color32(0xff, 0xc9, 0x3c, 0xff);
+
+        // header strips (modal windows)
+        public static readonly Color HeadGreen = new Color32(0x5c, 0xc2, 0x4c, 0xff);
+        public static readonly Color HeadOrange = new Color32(0xff, 0xa3, 0x3a, 0xff);
+        public static readonly Color HeadBlue = new Color32(0x4a, 0xa6, 0xef, 0xff);
+        public static readonly Color HeadPurple = new Color32(0x9a, 0x7b, 0xe6, 0xff);
+        public static readonly Color HeadSlate = new Color32(0x6f, 0x82, 0x96, 0xff);
+        public static readonly Color HeadGold = new Color32(0xf5, 0xb9, 0x2e, 0xff);
+        public static readonly Color HeadRed = new Color32(0xf0, 0x5f, 0x52, 0xff);
+
+        // HUD
+        public static readonly Color FabRim = new Color32(0xf2, 0x4f, 0x45, 0xff);
+        public static readonly Color PillText = Color.white;
     }
 
     /// <summary>Button wrapper with icon + label and a grey disabled look.</summary>
@@ -54,7 +68,10 @@ namespace FarmTycoon.UI
                 if (_interactable == value && button.interactable == value) return;
                 _interactable = value;
                 button.interactable = value;
-                bg.sprite = SpriteLibrary.Get(value ? bgSprite : "ui_button_gray");
+                if (bgSprite != null && bgSprite.StartsWith("ui_button_"))
+                    bg.sprite = SpriteLibrary.Get(value ? bgSprite : "ui_button_gray");
+                else
+                    bg.color = value ? Color.white : UIColors.GreyTint; // round / pill buttons: grey tint
                 if (icon != null) icon.color = value ? Color.white : new Color(1f, 1f, 1f, 0.6f);
                 if (label != null) label.color = value ? Color.white : new Color(0.93f, 0.93f, 0.93f, 1f);
             }
@@ -184,26 +201,28 @@ namespace FarmTycoon.UI
             {
                 case TS.Light:
                 {
+                    // white with a soft drop shadow and a faint thin outline (legible on light and dark backgrounds)
                     t.color = Color.white;
                     var sh = t.gameObject.AddComponent<Shadow>();
-                    sh.effectColor = new Color(0.16f, 0.09f, 0.04f, 0.55f);
-                    sh.effectDistance = new Vector2(0f, -Mathf.Max(2f, size * 0.08f));
+                    sh.effectColor = new Color(0f, 0f, 0f, 0.28f);
+                    sh.effectDistance = new Vector2(0f, -Mathf.Max(1.5f, size * 0.06f));
                     var o = t.gameObject.AddComponent<Outline>();
-                    o.effectColor = UIColors.OutlineC;
-                    float d = Mathf.Max(1.5f, size * 0.055f);
+                    o.effectColor = new Color(0.10f, 0.08f, 0.06f, 0.38f);
+                    float d = Mathf.Max(1f, size * 0.035f);
                     o.effectDistance = new Vector2(d, -d);
                     break;
                 }
                 case TS.Title:
                 {
+                    // bold white for header strips, badges and floating numbers over the world
                     t.color = Color.white;
                     t.fontStyle = FontStyle.Bold;
                     var sh = t.gameObject.AddComponent<Shadow>();
-                    sh.effectColor = new Color(0.16f, 0.09f, 0.04f, 0.6f);
-                    sh.effectDistance = new Vector2(0f, -Mathf.Max(3f, size * 0.1f));
+                    sh.effectColor = new Color(0f, 0f, 0f, 0.32f);
+                    sh.effectDistance = new Vector2(0f, -Mathf.Max(2f, size * 0.07f));
                     var o = t.gameObject.AddComponent<Outline>();
-                    o.effectColor = UIColors.OutlineC;
-                    float d = Mathf.Max(2f, size * 0.07f);
+                    o.effectColor = new Color(0.12f, 0.09f, 0.06f, 0.5f);
+                    float d = Mathf.Max(1.5f, size * 0.045f);
                     o.effectDistance = new Vector2(d, -d);
                     break;
                 }
@@ -347,8 +366,8 @@ namespace FarmTycoon.UI
             if (onClick != null) b.button.onClick.AddListener(() => onClick());
             b.rt.gameObject.AddComponent<PressScale>();
 
-            // content: padding leaves room for the bottom "lip" of the button sprite
-            HL(b.rt, 12f, Pad(22, 22, 6, 16), TextAnchor.MiddleCenter, true, true, false, false);
+            // content: padding leaves room for the bottom "lip" of the button sprite (8-pt grid)
+            HL(b.rt, 12f, Pad(24, 24, 4, 12), TextAnchor.MiddleCenter, true, true, false, false);
             if (!string.IsNullOrEmpty(icon)) b.icon = Icon(b.rt, icon, iconSize);
             if (!string.IsNullOrEmpty(label))
             {
@@ -390,6 +409,51 @@ namespace FarmTycoon.UI
                     new Vector2(size, captionSize + 8));
             }
             return b;
+        }
+
+        /// <summary>
+        /// Round floating action button: white disc with a colored rim (ui_ring tinted), icon in the middle and an
+        /// optional caption pill under it. bgSprite of the returned button is "ui_circle" (disabled = grey disc).
+        /// </summary>
+        public static UIButton RoundBtn(Transform parent, string icon, float size, Color rim, Action onClick,
+            string caption = null, int captionSize = 24)
+        {
+            var b = new UIButton();
+            b.rt = Rect("RoundBtn_" + icon, parent);
+            b.rt.sizeDelta = new Vector2(size, size);
+            b.bgSprite = "ui_circle";
+            b.bg = b.rt.gameObject.AddComponent<Image>();
+            SetSprite(b.bg, "ui_circle");
+            b.bg.raycastTarget = true;
+            b.button = b.rt.gameObject.AddComponent<Button>();
+            b.button.transition = Selectable.Transition.None;
+            b.button.targetGraphic = b.bg;
+            b.button.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (onClick != null) b.button.onClick.AddListener(() => onClick());
+            b.rt.gameObject.AddComponent<PressScale>();
+
+            var ring = Img(b.rt, "ui_ring", rim, "Rim");
+            Stretch(ring.rectTransform);
+            b.icon = Img(b.rt, icon, null, "Icon");
+            b.icon.preserveAspect = true;
+            Place(b.icon.rectTransform, new Vector2(0.5f, 0.52f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(size * 0.52f, size * 0.52f));
+            if (!string.IsNullOrEmpty(caption))
+            {
+                var pill = Img(b.rt, "ui_panel_dark", null, "CaptionBg");
+                Place(pill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f),
+                    new Vector2(Mathf.Max(size * 0.9f, caption.Length * captionSize * 0.62f + 28f), captionSize + 16f));
+                b.label = Txt(pill.transform, caption, captionSize, TS.Light, TextAnchor.MiddleCenter, true);
+                b.label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                Stretch(b.label.rectTransform, 0, 0, 0, 2);
+            }
+            return b;
+        }
+
+        /// <summary>Dark translucent rounded pill (HUD resources, toasts, captions).</summary>
+        public static Image Pill(Transform parent, string name = "Pill")
+        {
+            return Img(parent, "ui_panel_dark", null, name);
         }
 
         /// <summary>Progress bar. Height is set via LayoutElement (when in a layout) and sizeDelta.</summary>

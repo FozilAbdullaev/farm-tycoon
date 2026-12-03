@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace FarmTycoon.UI
 {
-    /// <summary>Current quest card under the HUD (top-left). Pulses + shows a claim button when complete.</summary>
+    /// <summary>Compact white quest card under the HUD (top-left). Pulses + shows a claim button when complete.</summary>
     public class QuestWidget : MonoBehaviour
     {
         RectTransform _rt, _card;
@@ -25,8 +25,8 @@ namespace FarmTycoon.UI
             var rt = UIFactory.Rect("Quest", parent);
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(16f, -HUD.Height - 10f);
-            rt.sizeDelta = new Vector2(480f, 200f);
+            rt.anchoredPosition = new Vector2(16f, -HUD.Height - 8f);
+            rt.sizeDelta = new Vector2(440f, 160f);
             var w = rt.gameObject.AddComponent<QuestWidget>();
             w._rt = rt;
             w.BuildUI();
@@ -36,35 +36,35 @@ namespace FarmTycoon.UI
         void BuildUI()
         {
             _group = gameObject.AddComponent<CanvasGroup>();
-            UIFactory.VL(_rt, 6f, UIFactory.Pad(0), TextAnchor.UpperLeft, true, true, true, false);
+            UIFactory.VL(_rt, 8f, UIFactory.Pad(0), TextAnchor.UpperLeft, true, true, true, false);
             var fit = gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // the pulsing card (separate object so the pulse doesn't fight the pop-in)
-            var cardImg = UIFactory.Img(_rt, "ui_panel", null, "Card");
+            var cardImg = UIFactory.Img(_rt, "ui_slot", null, "Card");
             _card = cardImg.rectTransform;
             _card.pivot = new Vector2(0.5f, 0.5f);
             cardImg.raycastTarget = true;
-            UIFactory.HL(_card, 14f, UIFactory.Pad(22, 22, 20, 22), TextAnchor.MiddleLeft, true, true, false, false);
+            UIFactory.HL(_card, 16f, UIFactory.Pad(16, 24, 16, 20), TextAnchor.MiddleLeft, true, true, false, false);
             _pulse = _card.gameObject.AddComponent<UIPulse>();
             _pulse.amount = 0.035f;
             _pulse.speed = 6f;
             _pulse.enabled = false;
 
-            _icon = UIFactory.Icon(_card, "icon_quest", 84f);
+            _icon = UIFactory.Icon(_card, "icon_quest", 72f);
 
             var col = UIFactory.Column(_card, 6f, TextAnchor.UpperLeft);
-            UIFactory.LE(col, 330, -1, 1, -1);
-            _title = UIFactory.Txt(col, "", 32, TS.Dark, TextAnchor.UpperLeft, true);
+            UIFactory.LE(col, 300, -1, 1, -1);
+            _title = UIFactory.Txt(col, "", 28, TS.Dark, TextAnchor.UpperLeft, true);
             var row = UIFactory.Row(col, 10f, TextAnchor.MiddleLeft);
-            _bar = UIFactory.Bar(row, UIColors.BarGreen, 30f, false);
-            UIFactory.LE(_bar, 200, 30, 1, -1, 80, 30);
-            _progress = UIFactory.Txt(row, "0/1", 30, TS.Dark, TextAnchor.MiddleRight, true);
+            _bar = UIFactory.Bar(row, UIColors.BarGreen, 24f, false);
+            UIFactory.LE(_bar, 200, 24, 1, -1, 80, 24);
+            _progress = UIFactory.Txt(row, "0/1", 26, TS.Muted, TextAnchor.MiddleRight, true);
             _progress.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UIFactory.LE(_progress, 90, 36);
+            UIFactory.LE(_progress, 80, 32);
 
-            _claim = UIFactory.Btn(_rt, UIFactory.BtnGreen, "Забрать +0", "icon_coin", OnClaim, 36, 54f);
-            _claim.layout = UIFactory.LE(_claim.bg, -1, 92);
+            _claim = UIFactory.Btn(_rt, UIFactory.BtnGreen, "Забрать +0", "icon_coin", OnClaim, 34, 48f);
+            _claim.layout = UIFactory.LE(_claim.bg, -1, 88);
             _claim.SetActive(false);
         }
 

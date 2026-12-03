@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace FarmTycoon.UI
 {
-    /// <summary>Top bar: level star + XP bar, coins (count-up), wood, storage used/cap.</summary>
+    /// <summary>Top bar of dark translucent pills: level star + XP bar, coins (count-up), wood, storage used/cap.</summary>
     public class HUD : MonoBehaviour
     {
         public const float Height = 124f;
@@ -36,38 +36,38 @@ namespace FarmTycoon.UI
 
         void BuildUI(RectTransform rt)
         {
-            UIFactory.HL(rt, 14f, UIFactory.Pad(14, 14, 12, 4), TextAnchor.MiddleLeft, true, true, false, true);
+            UIFactory.HL(rt, 16f, UIFactory.Pad(16, 16, 16, 8), TextAnchor.MiddleLeft, true, true, false, true);
 
             // ---- level star + xp bar
             var lvl = UIFactory.Rect("Level", rt);
-            UIFactory.LE(lvl, 360, -1, 0, -1, 270);
+            UIFactory.LE(lvl, 340, -1, 0, -1, 260);
             var xpBg = UIFactory.Img(lvl, "ui_panel_dark", null, "XpBg");
             xpBg.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             xpBg.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             xpBg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            xpBg.rectTransform.offsetMin = new Vector2(54f, -34f);
-            xpBg.rectTransform.offsetMax = new Vector2(0f, 34f);
-            _xpBar = UIFactory.Bar(xpBg.transform, UIColors.BarXp, 40f, true, 26);
+            xpBg.rectTransform.offsetMin = new Vector2(48f, -32f);
+            xpBg.rectTransform.offsetMax = new Vector2(0f, 32f);
+            _xpBar = UIFactory.Bar(xpBg.transform, UIColors.BarXp, 32f, true, 22);
             var xbrt = (RectTransform)_xpBar.transform;
             xbrt.anchorMin = new Vector2(0f, 0.5f);
             xbrt.anchorMax = new Vector2(1f, 0.5f);
             xbrt.pivot = new Vector2(0.5f, 0.5f);
-            xbrt.offsetMin = new Vector2(66f, -20f);
-            xbrt.offsetMax = new Vector2(-14f, 20f);
+            xbrt.offsetMin = new Vector2(64f, -16f);
+            xbrt.offsetMax = new Vector2(-16f, 16f);
 
             _star = UIFactory.Img(lvl, "icon_xp", null, "Star");
             _star.preserveAspect = true;
-            UIFactory.Place(_star.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-4f, 0f), new Vector2(120f, 120f));
-            _levelText = UIFactory.Txt(_star.transform, "1", 46, TS.Title, TextAnchor.MiddleCenter, true);
+            UIFactory.Place(_star.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-4f, 0f), new Vector2(108f, 108f));
+            _levelText = UIFactory.Txt(_star.transform, "1", 40, TS.Title, TextAnchor.MiddleCenter, true);
             _levelText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIFactory.Stretch(_levelText.rectTransform, 0, 0, 6, 0);
 
             // flexible gap (pushes resources to the right in landscape)
             UIFactory.Spacer(rt, 0, 0, 1, -1);
 
-            _coinPill = Pill(rt, "icon_coin", 290, 220, out _coinsText, out _coinIcon, out _);
-            _woodPill = Pill(rt, "icon_wood", 190, 150, out _woodText, out _woodIcon, out _);
-            _storagePill = Pill(rt, "icon_storage", 250, 200, out _storageText, out _storageIcon, out _storageBg);
+            _coinPill = Pill(rt, "icon_coin", 270, 210, out _coinsText, out _coinIcon, out _);
+            _woodPill = Pill(rt, "icon_wood", 180, 150, out _woodText, out _woodIcon, out _);
+            _storagePill = Pill(rt, "icon_storage", 230, 190, out _storageText, out _storageIcon, out _storageBg);
 
             // storage pill opens the warehouse
             var btn = _storagePill.gameObject.AddComponent<Button>();
@@ -88,13 +88,13 @@ namespace FarmTycoon.UI
             brt.anchorMin = new Vector2(0f, 0.5f);
             brt.anchorMax = new Vector2(1f, 0.5f);
             brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.offsetMin = new Vector2(44f, -36f);
-            brt.offsetMax = new Vector2(0f, 36f);
+            brt.offsetMin = new Vector2(36f, -32f);
+            brt.offsetMax = new Vector2(0f, 32f);
             iconImg = UIFactory.Img(rt, icon, null, "Icon");
             iconImg.preserveAspect = true;
-            UIFactory.Place(iconImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(96f, 96f));
-            text = UIFactory.FitTxt(bg.transform, "0", 42, TS.Light, TextAnchor.MiddleCenter, true, 22);
-            UIFactory.Stretch(text.rectTransform, 56, 12, 2, 4);
+            UIFactory.Place(iconImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(80f, 80f));
+            text = UIFactory.FitTxt(bg.transform, "0", 38, TS.Light, TextAnchor.MiddleCenter, true, 22);
+            UIFactory.Stretch(text.rectTransform, 48, 16, 4, 4);
             return rt;
         }
 
@@ -165,7 +165,7 @@ namespace FarmTycoon.UI
                 bool full = cap > 0 && used >= cap;
                 _storageText.text = used + "/" + cap;
                 _storageText.color = full ? UIColors.BadLight : Color.white;
-                _storageBg.color = full ? new Color(1f, 0.55f, 0.5f, 1f) : Color.white;
+                _storageBg.color = full ? new Color(1f, 0.45f, 0.4f, 1f) : Color.white;
             }
         }
 

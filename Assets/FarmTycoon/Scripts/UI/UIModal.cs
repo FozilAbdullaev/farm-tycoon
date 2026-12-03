@@ -25,6 +25,35 @@ namespace FarmTycoon.UI
 
         protected GameManager gm => UIRoot.GM;
 
+        /// <summary>Height of the colored header strip (canvas units).</summary>
+        public const float HeaderHeight = 104f;
+        /// <summary>Side inset of the ui_panel fill inside its sprite (4 px at PPU 128 → canvas units).</summary>
+        const float PanelInsetX = 3f;
+
+        static Color HeaderColorFor(string name)
+        {
+            switch (name)
+            {
+                case "ShopPanel": return UIColors.HeadGreen;
+                case "BuildingPanel": return UIColors.HeadOrange;
+                case "WarehousePanel": return UIColors.HeadGold;
+                case "OrdersPanel": return UIColors.HeadBlue;
+                case "WorkersPanel": return UIColors.HeadPurple;
+                case "SettingsPanel": return UIColors.HeadSlate;
+                case "LevelUpPopup": return UIColors.HeadGold;
+                default: return UIColors.HeadBlue;
+            }
+        }
+
+        /// <summary>Recolor the header strip (and the close icon) at runtime, e.g. for a destructive confirm.</summary>
+        public void SetHeaderColor(Color c)
+        {
+            if (Ribbon == null) return;
+            var imgs = Ribbon.GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < imgs.Length; i++) imgs[i].color = c;
+            if (CloseButton != null && CloseButton.icon != null) CloseButton.icon.color = c * 0.85f + Color.black * 0.15f;
+        }
+
         /// <summary>
         /// Creates the modal skeleton. maxH &lt;= 0 means "auto height" (window wraps its content).
         /// </summary>
@@ -48,7 +77,7 @@ namespace FarmTycoon.UI
             var win = UIFactory.Rect("Window", safe);
             win.anchorMin = win.anchorMax = new Vector2(0.5f, 0.5f);
             win.pivot = new Vector2(0.5f, 0.5f);
-            win.anchoredPosition = new Vector2(0f, -10f);
+            win.anchoredPosition = new Vector2(0f, -8f);
             win.sizeDelta = new Vector2(Mathf.Min(maxW, 1000f), maxH > 0 ? maxH : 600f);
             var bg = win.gameObject.AddComponent<Image>();
             UIFactory.SetSprite(bg, "ui_panel");
@@ -63,7 +92,8 @@ namespace FarmTycoon.UI
             m.Fit.fitHeight = maxH > 0;
 
             bool hasTitle = !string.IsNullOrEmpty(title);
-            UIFactory.VL(win, 18f, UIFactory.Pad(44, 44, hasTitle ? 92 : 56, 44), TextAnchor.UpperCenter, true, true, true, false);
+            UIFactory.VL(win, 16f, UIFactory.Pad(40, 40, hasTitle ? (int)HeaderHeight + 32 : 48, 40), TextAnchor.UpperCenter,
+                true, true, true, false);
             if (maxH <= 0)
             {
                 var fit = win.gameObject.AddComponent<ContentSizeFitter>();
@@ -73,20 +103,36 @@ namespace FarmTycoon.UI
 
             if (hasTitle)
             {
-                var ribbonImg = UIFactory.Img(win, "ui_button_yellow", null, "Ribbon");
-                m.Ribbon = ribbonImg.rectTransform;
-                UIFactory.IgnoreLayout(ribbonImg);
-                UIFactory.Place(m.Ribbon, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(560f, 108f));
-                m.TitleText = UIFactory.FitTxt(m.Ribbon, title, 50, TS.Title, TextAnchor.MiddleCenter, true, 28);
-                UIFactory.Stretch(m.TitleText.rectTransform, 24, 24, 4, 16);
+                // Colored header strip: same 9-sliced card sprite tinted (its rounded top corners match the window),
+                // plus a flat filler that squares off its bottom edge.
+                Color head = HeaderColorFor(name);
+                var headImg = UIFactory.Img(win, "ui_panel", head, "Header");
+                m.Ribbon = headImg.rectTransform;
+                UIFactory.IgnoreLayout(headImg);
+                m.Ribbon.anchorMin = new Vector2(0f, 1f);
+                m.Ribbon.anchorMax = new Vector2(1f, 1f);
+                m.Ribbon.pivot = new Vector2(0.5f, 1f);
+                m.Ribbon.offsetMin = new Vector2(0f, -HeaderHeight - 8f);
+                m.Ribbon.offsetMax = new Vector2(0f, 0f);
+                var filler = UIFactory.Img(m.Ribbon, null, head, "Square");
+                filler.rectTransform.anchorMin = new Vector2(0f, 0f);
+                filler.rectTransform.anchorMax = new Vector2(1f, 0f);
+                filler.rectTransform.pivot = new Vector2(0.5f, 0f);
+                filler.rectTransform.offsetMin = new Vector2(PanelInsetX, 8f);
+                filler.rectTransform.offsetMax = new Vector2(-PanelInsetX, 48f);
+                m.TitleText = UIFactory.FitTxt(m.Ribbon, title, 46, TS.Title, TextAnchor.MiddleCenter, true, 26);
+                UIFactory.Stretch(m.TitleText.rectTransform, 112, 112, 4, 10);
             }
 
             if (showClose)
             {
-                m.CloseButton = UIFactory.IconBtn(win, UIFactory.BtnRed, "icon_close", 96f, () => m.Close());
+                m.CloseButton = UIFactory.RoundBtn(win, "ui_ico_close", 76f, Color.white, () => m.Close());
+                m.CloseButton.icon.color = hasTitle ? HeaderColorFor(name) * 0.85f + Color.black * 0.15f : UIColors.TextMuted;
+                m.CloseButton.icon.rectTransform.sizeDelta = new Vector2(38f, 38f);
                 UIFactory.IgnoreLayout(m.CloseButton.bg);
-                UIFactory.Place(m.CloseButton.rt, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-30f, -30f),
-                    new Vector2(96f, 96f));
+                float cy = hasTitle ? -HeaderHeight * 0.5f - 2f : -44f;
+                UIFactory.Place(m.CloseButton.rt, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-62f, cy),
+                    new Vector2(76f, 76f));
             }
 
             root.gameObject.SetActive(false);
