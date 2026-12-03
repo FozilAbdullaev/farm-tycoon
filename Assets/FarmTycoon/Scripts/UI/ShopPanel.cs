@@ -42,21 +42,21 @@ namespace FarmTycoon.UI
         void BuildUI()
         {
             _tab = _lastTab;
-            var tabs = UIFactory.Row(Window, 14f, TextAnchor.MiddleCenter, "Tabs");
-            UIFactory.LE(tabs, -1, 92);
+            var tabs = UIFactory.Row(Window, 16f, TextAnchor.MiddleCenter, "Tabs");
+            UIFactory.LE(tabs, -1, 80);
             for (int i = 0; i < TabNames.Length; i++)
             {
                 int idx = i;
                 var bg = UIFactory.Img(tabs, "ui_tab", null, "Tab");
                 bg.raycastTarget = true;
-                UIFactory.LE(bg, 300, 88, 0, -1, 180, 88);
+                UIFactory.LE(bg, 300, 80, 0, -1, 180, 80);
                 var btn = bg.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.navigation = new Navigation { mode = Navigation.Mode.None };
                 btn.onClick.AddListener(() => SelectTab(idx));
                 bg.gameObject.AddComponent<PressScale>();
-                var t = UIFactory.FitTxt(bg.transform, TabNames[i], 36, TS.Dark, TextAnchor.MiddleCenter, true, 22);
-                UIFactory.Stretch(t.rectTransform, 12, 12, 4, 8);
+                var t = UIFactory.FitTxt(bg.transform, TabNames[i], 32, TS.Dark, TextAnchor.MiddleCenter, true, 20);
+                UIFactory.Stretch(t.rectTransform, 16, 16, 4, 6);
                 _tabBgs.Add(bg);
                 _tabTexts.Add(t);
             }
@@ -64,14 +64,14 @@ namespace FarmTycoon.UI
             _content = UIFactory.Scroll(Window, out _scroll, 16f, null, false);
             UIFactory.LE(_scroll, -1, 300, 1, 1);
             var grid = _content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.spacing = new Vector2(18f, 18f);
-            grid.padding = UIFactory.Pad(6, 6, 8, 20);
+            grid.spacing = new Vector2(16f, 16f);
+            grid.padding = UIFactory.Pad(8, 8, 8, 24);
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
             grid.startAxis = GridLayoutGroup.Axis.Horizontal;
             _grid = _content.gameObject.AddComponent<ResponsiveGrid>();
             _grid.minCellWidth = 290f;
-            _grid.cellHeight = 500f;
+            _grid.cellHeight = 480f;
             _grid.minColumns = 2;
             _grid.maxColumns = 5;
         }
@@ -112,8 +112,8 @@ namespace FarmTycoon.UI
             for (int i = 0; i < _tabBgs.Count; i++)
             {
                 bool sel = i == _tab;
-                _tabBgs[i].color = sel ? Color.white : UIColors.TabOff;
-                _tabTexts[i].color = sel ? UIColors.TextDark : UIColors.TextMuted;
+                _tabBgs[i].color = sel ? UIColors.HeadGreen : UIColors.TabOff;
+                _tabTexts[i].color = sel ? Color.white : UIColors.TextMuted;
             }
 
             if (_builtTab == _tab && _cards.Count > 0)
@@ -148,7 +148,7 @@ namespace FarmTycoon.UI
             c.bg = UIFactory.Img(_content, "ui_slot", null, "Card_" + def.id);
             c.bg.raycastTarget = true;
             c.rt = c.bg.rectTransform;
-            UIFactory.VL(c.rt, 4f, UIFactory.Pad(14, 14, 14, 16), TextAnchor.UpperCenter, true, true, true, false);
+            UIFactory.VL(c.rt, 4f, UIFactory.Pad(16, 16, 16, 16), TextAnchor.UpperCenter, true, true, true, false);
             var btn = c.rt.gameObject.AddComponent<Button>();
             btn.transition = Selectable.Transition.None;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -157,42 +157,45 @@ namespace FarmTycoon.UI
 
             // preview
             var prev = UIFactory.Rect("Preview", c.rt);
-            UIFactory.LE(prev, -1, 200, 1, -1);
+            UIFactory.LE(prev, -1, 192, 1, -1);
             c.previewGroup = prev.gameObject.AddComponent<CanvasGroup>();
             var sprite = UIFactory.Img(prev, def.sprite, null, "Sprite");
             sprite.preserveAspect = true;
             UIFactory.Stretch(sprite.rectTransform, 6, 6, 4, 0);
 
-            var lockOv = UIFactory.Img(prev, "ui_panel_dark", null, "Lock");
+            var lockOv = UIFactory.Img(prev, "ui_slot", new Color(0.93f, 0.91f, 0.88f, 0.92f), "Lock");
             UIFactory.Stretch(lockOv.rectTransform, -4, -4, -4, -4);
             var lockIcon = UIFactory.Img(lockOv.transform, "icon_lock", null, "LockIcon");
             lockIcon.preserveAspect = true;
             UIFactory.Place(lockIcon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(96f, 96f));
-            var lockText = UIFactory.Txt(lockOv.transform, "Ур. " + def.unlockLevel, 40, TS.Title, TextAnchor.MiddleCenter, true);
+            var lockText = UIFactory.Txt(lockOv.transform, "Ур. " + def.unlockLevel, 36, TS.Dark, TextAnchor.MiddleCenter, true);
             lockText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIFactory.Place(lockText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(200f, 56f));
             c.lockOverlay = lockOv.gameObject;
 
             // name
-            var name = UIFactory.FitTxt(c.rt, def.name, 36, TS.Dark, TextAnchor.MiddleCenter, true, 24);
-            UIFactory.LE(name, -1, 46);
+            var name = UIFactory.FitTxt(c.rt, def.name, 34, TS.Dark, TextAnchor.MiddleCenter, true, 22);
+            UIFactory.LE(name, -1, 44);
 
             // description
-            var desc = UIFactory.Txt(c.rt, def.description ?? "", 24, TS.Muted, TextAnchor.UpperCenter);
+            var desc = UIFactory.Txt(c.rt, def.description ?? "", 23, TS.Muted, TextAnchor.UpperCenter);
             desc.verticalOverflow = VerticalWrapMode.Truncate;
             UIFactory.LE(desc, -1, 64, -1, 1);
 
             // owned + cost
-            c.owned = UIFactory.Txt(c.rt, "", 26, TS.Muted, TextAnchor.MiddleCenter, true);
+            c.owned = UIFactory.Txt(c.rt, "", 24, TS.Muted, TextAnchor.MiddleCenter, true);
             UIFactory.LE(c.owned, -1, 32);
 
-            var cost = UIFactory.Row(c.rt, 16f, TextAnchor.MiddleCenter, "Cost");
-            UIFactory.LE(cost, -1, 52);
+            // cost sits on a soft cream pill at the bottom of the card
+            var costBg = UIFactory.Img(c.rt, "ui_tab", new Color(0.97f, 0.94f, 0.88f, 1f), "CostBg");
+            UIFactory.LE(costBg, -1, 56);
+            var cost = UIFactory.Row(costBg.transform, 16f, TextAnchor.MiddleCenter, "Cost");
+            UIFactory.Stretch(cost, 8, 8, 2, 4);
             RectTransform coinRow;
-            c.coinText = UIFactory.IconText(cost, "icon_coin", "0", 34, 46f, TS.Dark, out coinRow, 4f);
-            c.woodText = UIFactory.IconText(cost, "icon_wood", "0", 34, 46f, TS.Dark, out c.woodRow, 4f);
+            c.coinText = UIFactory.IconText(cost, "icon_coin", "0", 32, 44f, TS.Dark, out coinRow, 4f);
+            c.woodText = UIFactory.IconText(cost, "icon_wood", "0", 32, 44f, TS.Dark, out c.woodRow, 4f);
 
-            c.reason = UIFactory.FitTxt(c.rt, "", 24, TS.Dark, TextAnchor.MiddleCenter, true, 16);
+            c.reason = UIFactory.FitTxt(c.rt, "", 22, TS.Dark, TextAnchor.MiddleCenter, true, 16);
             c.reason.color = UIColors.Bad;
             UIFactory.LE(c.reason, -1, 30);
             return c;

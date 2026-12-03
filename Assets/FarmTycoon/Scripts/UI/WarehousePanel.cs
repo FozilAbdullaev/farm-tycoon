@@ -50,7 +50,7 @@ namespace FarmTycoon.UI
             UIFactory.LE(_capBar, 300, 42, 1, -1, 100, 42);
 
             // grid
-            var gridHolder = UIFactory.Img(Window, "ui_panel_dark", new Color(1f, 1f, 1f, 0.25f), "GridHolder");
+            var gridHolder = UIFactory.Img(Window, "ui_panel_dark", new Color(0.55f, 0.45f, 0.32f, 0.10f), "GridHolder");
             UIFactory.LE(gridHolder, -1, 300, 1, 1);
             _grid = UIFactory.Scroll(gridHolder.transform, out _scroll, 0f, null, false);
             UIFactory.Stretch((RectTransform)_scroll.transform, 10, 10, 10, 10);
@@ -63,7 +63,7 @@ namespace FarmTycoon.UI
             rg.minColumns = 3;
             rg.maxColumns = 10;
             rg.squareCells = true;
-            _emptyText = UIFactory.Txt(gridHolder.transform, "Склад пуст.\nСобирайте урожай и продукцию!", 36, TS.Light,
+            _emptyText = UIFactory.Txt(gridHolder.transform, "Склад пуст.\nСобирайте урожай и продукцию!", 36, TS.Muted,
                 TextAnchor.MiddleCenter, true);
             UIFactory.Stretch(_emptyText.rectTransform, 40, 40, 40, 40);
 
@@ -190,7 +190,7 @@ namespace FarmTycoon.UI
             var icon = UIFactory.Img(s.bg.transform, UIUtil.ItemIcon(itemId), null, "Icon");
             icon.preserveAspect = true;
             UIFactory.Stretch(icon.rectTransform, 16, 16, 12, 26);
-            s.count = UIFactory.Txt(s.bg.transform, "0", 36, TS.Light, TextAnchor.LowerRight, true);
+            s.count = UIFactory.Txt(s.bg.transform, "0", 34, TS.Dark, TextAnchor.LowerRight, true);
             s.count.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIFactory.Stretch(s.count.rectTransform, 8, 14, 8, 8);
             return s;
