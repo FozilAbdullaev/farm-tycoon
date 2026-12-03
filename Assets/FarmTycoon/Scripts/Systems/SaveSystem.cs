@@ -37,6 +37,7 @@ namespace FarmTycoon
                 if (string.IsNullOrEmpty(json)) return null;
                 var s = JsonUtility.FromJson<GameState>(json);
                 if (s == null) return null;
+                if (s.version < GameState.CurrentVersion) Migrate(s);
                 Sanitize(s);
                 return s;
             }
@@ -51,6 +52,45 @@ namespace FarmTycoon
         {
             PlayerPrefs.DeleteKey(Key);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Upgrades an older save in place. v1 -> v2: adds the pre-placed dock, an empty ship timeline (it starts
+        /// when the dock is unlocked), no boost, no daily streak. JsonUtility leaves fields that are missing from
+        /// old JSON at their initializer values, so this mostly documents intent; Sanitize repairs the rest.
+        /// </summary>
+        public static void Migrate(GameState s)
+        {
+            int from = s.version;
+            if (s.version < 2)
+            {
+                if (s.ship == null) s.ship = new ShipState();
+                s.boostUntil = 0;
+                s.dailyStreak = 0;
+                s.lastDailyClaimDay = 0;
+                s.version = 2;
+            }
+            Debug.Log("[FarmTycoon] Save migrated v" + from + " -> v" + s.version);
+        }
+
+        /// <summary>Ensures exactly one dock at its fixed position (v1 saves and corrupted saves).</summary>
+        public static void EnsureDock(GameState s)
+        {
+            BuildingState dock = null;
+            for (int i = s.buildings.Count - 1; i >= 0; i--)
+            {
+                if (s.buildings[i].defId != "dock") continue;
+                if (dock == null) dock = s.buildings[i];
+                else s.buildings.RemoveAt(i);
+            }
+            if (dock == null)
+            {
+                dock = new BuildingState { uid = Math.Max(1, s.nextUid), defId = "dock", level = 1 };
+                s.nextUid = dock.uid + 1;
+                s.buildings.Add(dock);
+            }
+            dock.x = Database.DockX;
+            dock.y = Database.DockY;
         }
 
         /// <summary>Repairs nulls/unknown ids so the rest of the code can trust the state.</summary>
@@ -74,6 +114,13 @@ namespace FarmTycoon
             if (s.coins < 0) s.coins = 0;
             if (s.workers < 0) s.workers = 0;
             if (s.questIndex < 0) s.questIndex = 0;
+            if (s.ship == null) s.ship = new ShipState();
+            if (s.ship.crates == null) s.ship.crates = new List<ShipCrate>();
+            s.ship.crates.RemoveAll(c => c == null || Database.GetItem(c.itemId) == null || c.amount <= 0);
+            if (s.ship.docked && s.ship.crates.Count == 0) ShipSystem.Depart(s.ship, s.ship.leaveTime);
+            if (s.dailyStreak < 0 || s.dailyStreak > Database.DailyCoins.Length) s.dailyStreak = 0;
+            foreach (var oo in s.orders)
+                if (oo != null && oo.items != null) oo.items.RemoveAll(it => Database.GetItem(it.itemId) == null || it.amount <= 0);
 
             int maxUid = 0;
             foreach (var b in s.buildings)
@@ -89,6 +136,7 @@ namespace FarmTycoon
             }
             foreach (var o in s.obstacles) maxUid = Math.Max(maxUid, o.uid);
             if (s.nextUid <= maxUid) s.nextUid = maxUid + 1;
+            EnsureDock(s);
         }
     }
 }

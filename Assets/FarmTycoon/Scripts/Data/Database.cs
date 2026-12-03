@@ -10,6 +10,19 @@ namespace FarmTycoon
         public const int StartPlot = 12;
         public const long StartCoins = 250;
 
+        // ---- v2 (SPEC_V2) ----
+        public const int DockX = 14, DockY = -3;           // pre-placed 3×3 dock on the lake edge (outside the grid)
+        public const int DockUnlockLevel = 5;
+        public const double ShipDockedSeconds = 600;       // ship stays 10 min
+        public const double ShipAwaySeconds = 180;         // next ship 3 min after it left
+        public const double ShipFirstArrivalSeconds = 20;  // first ship after the dock unlocks / on a fresh v2 save
+        public const float ShipFullBonus = 0.5f;           // +50% of all crate rewards when all 3 crates are filled
+        public const double BoostSeconds = 180;            // ×2 speed for 3 min
+        public const float BoostFactor = 2f;
+        public const float DemolishRefund = 0.5f;
+        public static readonly int[] DailyCoins = { 100, 150, 200, 300, 400, 500, 1000 };
+        public const int DailyDay7Wood = 10;
+
         static readonly List<ItemDef> items = new List<ItemDef>();
         static readonly List<CropDef> crops = new List<CropDef>();
         static readonly List<BuildingDef> buildings = new List<BuildingDef>();
@@ -64,6 +77,14 @@ namespace FarmTycoon
                 Recipe(new[] { new ItemAmount("pumpkin", 1), new ItemAmount("egg", 1), new ItemAmount("wheat", 2) }, new ItemAmount("pie", 1), 120, 18), "bld_kitchen", 0, true);
             Bld("flowerbed", "Клумба", "Украшение фермы. +5 опыта при постройке.", BuildingKind.Decoration, 1, 1, 60, 0, 2, 30, 1, null, "deco_flowerbed", 5, true);
             Bld("scarecrow", "Пугало", "Украшение фермы. +10 опыта при постройке.", BuildingKind.Decoration, 1, 1, 120, 2, 3, 10, 1, null, "deco_scarecrow", 10, true);
+            Bld("path", "Дорожка", "Каменная дорожка для красоты.", BuildingKind.Decoration, 1, 1, 10, 0, 1, 200, 1, null, "deco_path_1", 0, true);
+            buildingMap["path"].flat = true;
+            buildingMap["path"].variantPrefix = "deco_path_";
+            buildingMap["path"].variants = 3;
+            Bld("dock", "Причал", "Сюда приплывает корабль за товарами.", BuildingKind.Dock, 3, 3, 0, 0, DockUnlockLevel, 1, 1, null, "bld_dock", 0, false);
+            buildingMap["dock"].movable = false;
+            buildingMap["dock"].demolishable = false;
+            buildingMap["warehouse"].demolishable = false;
             Bld("well", "Колодец", "Украшение фермы. +20 опыта при постройке.", BuildingKind.Decoration, 1, 1, 300, 5, 4, 4, 1, null, "deco_well", 20, true);
 
             // ---- obstacles ----
@@ -127,6 +148,26 @@ namespace FarmTycoon
         {
             ObstacleDef d; return kind != null && obstacleMap.TryGetValue(kind, out d) ? d : null;
         }
+
+        /// <summary>Sprite for a building: dock locked look, position-hash variant (paths), else def.sprite.</summary>
+        public static string SpriteFor(BuildingDef def, int x, int y, int playerLevel)
+        {
+            if (def == null) return null;
+            if (def.kind == BuildingKind.Dock && playerLevel < DockUnlockLevel) return "bld_dock_broken";
+            if (def.variantPrefix != null && def.variants > 0)
+            {
+                unchecked
+                {
+                    uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663);
+                    h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                    return def.variantPrefix + (1 + (int)(h % (uint)def.variants));
+                }
+            }
+            return def.sprite;
+        }
+
+        /// <summary>UTC day number (days since the Unix epoch) for the daily reward.</summary>
+        public static long DayNumber(double unixSeconds) { return (long)Math.Floor(unixSeconds / 86400.0); }
 
         // ---- formulas ----
 

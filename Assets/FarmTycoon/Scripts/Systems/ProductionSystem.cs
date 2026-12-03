@@ -21,7 +21,7 @@ namespace FarmTycoon
             Economy.RemoveItems(s, r.inputs);
             b.producing = true;
             b.cycleStart = startTime;
-            b.cycleEnd = startTime + Database.ProducerCycleSeconds(def, b.level);
+            b.cycleEnd = startTime + BoostSystem.Duration(s, startTime, Database.ProducerCycleSeconds(def, b.level));
             return true;
         }
 

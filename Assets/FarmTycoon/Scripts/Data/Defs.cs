@@ -2,7 +2,7 @@ using System;
 
 namespace FarmTycoon
 {
-    public enum BuildingKind { Field, Producer, House, Warehouse, Decoration }
+    public enum BuildingKind { Field, Producer, House, Warehouse, Decoration, Dock }
 
     [Serializable]
     public struct ItemAmount
@@ -69,6 +69,13 @@ namespace FarmTycoon
         public string sprite;
         public int xpOnBuild;
         public bool inShop;
+
+        // ---- v2 ----
+        public bool flat;              // drawn flat like fields (below standing objects); hit-tested by footprint only
+        public string variantPrefix;   // non-null: sprite = variantPrefix + (1..variants) picked by position hash
+        public int variants;
+        public bool movable = true;    // BeginMove allowed (the dock is fixed)
+        public bool demolishable = true;
     }
 
     /// <summary>Clearable obstacle kind (tree / rock / bush). Not part of the UI contract, but public for convenience.</summary>
