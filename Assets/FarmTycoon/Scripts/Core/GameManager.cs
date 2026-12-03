@@ -796,11 +796,7 @@ namespace FarmTycoon
             if (!IsLive(b)) return;
             var def = DefOf(b);
             PopBuilding(b.uid);
-            if (def.kind == BuildingKind.Dock && !ShipSystem.Unlocked(state))
-            {
-                Toast("Причал откроется на " + Database.DockUnlockLevel + " уровне");
-                return;
-            }
+            // v2: dock taps always reach the UI (also while locked: UI shows the lock toast when Ship == null).
             if (def.kind == BuildingKind.Field && IsFieldReady(b)) { Harvest(b); return; }
             if (def.kind == BuildingKind.Producer && b.storedOutput > 0) { Collect(b); return; }
             Raise(OnBuildingTapped, b);
@@ -1067,6 +1063,7 @@ namespace FarmTycoon
         {
             if (amount <= 0) return;
             if (pos.HasValue) Float(pos.Value, "+" + amount, "icon_xp");
+            Gained(pos.HasValue ? pos.Value : ScreenCenterWorld(), "xp", amount);
             int prevLevel = state.level;
             state.xp += amount;
             bool leveled = false;
