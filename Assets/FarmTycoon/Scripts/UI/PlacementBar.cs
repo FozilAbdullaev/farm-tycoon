@@ -101,7 +101,9 @@ namespace FarmTycoon.UI
             string id = gm.PlacingDefId;
             _lastDef = id;
             var def = string.IsNullOrEmpty(id) ? null : Database.GetBuilding(id);
-            _name.text = def != null ? def.name : "Строительство";
+            bool moving = gm.IsMoving;
+            _name.text = def != null ? (moving ? "Перемещение: " + def.name : def.name) : "Строительство";
+            _ok.SetLabel(moving ? "Сюда" : "Поставить");
         }
 
         public void RefreshValid()

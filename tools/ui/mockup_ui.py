@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Renders docs/ui_mockup.png (1080x1920): the restyled HUD + an open shop panel, composited over the 3D iso
+Renders docs/ui_mockup.png (1080x1920): the restyled HUD + an open shop panel (plus _hud, _ship and _daily variants), composited over the 3D iso
 mockup (docs/proto3d/mockup_iso_v2.png). Uses the real ui_*/icon_* sprites and mirrors the layout numbers
 of the C# UI (canvas 1080x1920, sprite PPU 128 vs canvas reference PPU 100 => 9-slice borders x0.78).
 
@@ -164,7 +164,7 @@ def quest(img):
 
 def toolbar(img):
     items = [("ui_ico_warehouse", "Склад"), ("ui_ico_orders", "Заказы"), ("ui_ico_worker", "Работники"),
-             ("ui_ico_land", "Земля"), ("ui_ico_settings", "Настройки")]
+             ("ui_ico_land", "Земля"), ("ui_ico_daily", "Награда"), ("ui_ico_settings", "Настройки")]
     iw, ih = 120, 112
     tw, th = iw + 16, ih * len(items) + 32
     x1 = W - 16
@@ -176,10 +176,10 @@ def toolbar(img):
         icon(img, ic, ix + iw / 2, iy + 10 + 30, 60)
         size = 22 if len(cap) <= 7 else 18
         text(img, cap, ix + iw / 2, iy + ih - 8 - 15, size, style="light")
-        if ic == "ui_ico_orders":
+        if ic in ("ui_ico_orders", "ui_ico_daily"):
             bx, by = ix + iw - 24, iy + 14
             nine(img, "ui_badge", (bx - 24, by - 24, bx + 24, by + 24))
-            text(img, "2", bx, by + 1, 28, style="light")
+            text(img, "2" if ic == "ui_ico_orders" else "!", bx, by + 1, 28, style="light")
 
 
 def fab(img):
@@ -303,27 +303,182 @@ def shop(img):
         img.alpha_composite(layer)
 
 
+def has(name):
+    return os.path.exists(os.path.join(SPR, name + ".png"))
+
+
+def bolt(size, color=(255, 138, 30)):
+    """Fallback for icon_boost until ART delivers it: orange disc with a white lightning bolt."""
+    S4 = size * 4
+    im = Image.new("RGBA", (S4, S4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((0, 0, S4 - 1, S4 - 1), fill=color + (255,))
+    k = S4 / 100.0
+    d.polygon([(56 * k, 12 * k), (26 * k, 56 * k), (48 * k, 56 * k), (40 * k, 88 * k), (74 * k, 42 * k), (52 * k, 42 * k)],
+              fill=(255, 255, 255, 255))
+    return im.resize((int(size), int(size)), Image.LANCZOS)
+
+
+def any_icon(dst, name, cx, cy, size, fallback):
+    if has(name):
+        icon(dst, name, cx, cy, size)
+    elif isinstance(fallback, str):
+        icon(dst, fallback, cx, cy, size)
+    else:
+        im = fallback(size)
+        dst.alpha_composite(im, (int(cx - size / 2), int(cy - size / 2)))
+
+
+def boost_card(img, active=True):
+    w, h = 200, 112
+    x1, y0 = W - 16, 124 + 8
+    x0 = x1 - w
+    nine(img, "ui_slot", (x0, y0, x1, y0 + h))
+    any_icon(img, "icon_boost", x0 + 12 + 32, y0 + h / 2 - 4, 64, bolt)
+    text(img, "×2", x0 + 84, y0 + 12 + 22, 40, (0xff, 0x8a, 0x1e) if active else TEXT_DARK, anchor="lm")
+    if active:
+        text(img, "02:41", x0 + 84, y0 + h - 26 - 19, 26, TEXT_DARK, anchor="lm")
+        bar(img, (x0 + 16, y0 + h - 24, x1 - 16, y0 + h - 12), 0.9, (0xff, 0x8a, 0x1e))
+    else:
+        icon(img, "icon_coin", x0 + 84 + 15, y0 + h - 24 - 15, 30)
+        text(img, "1 400", x0 + 116, y0 + h - 20 - 19, 26, TEXT_MUTED, anchor="lm")
+
+
+def window(img, title, head, wh, ww=None):
+    dim = Image.new("RGBA", img.size, (13, 18, 23, 115))
+    img.alpha_composite(dim)
+    ww = ww or (W - 48)
+    x0 = (W - ww) / 2
+    y0 = (H - wh) / 2 + 8
+    x1, y1 = x0 + ww, y0 + wh
+    nine(img, "ui_panel", (x0, y0, x1, y1))
+    HH = 104
+    nine(img, "ui_panel", (x0, y0, x1, y0 + HH + 8), head)
+    ImageDraw.Draw(img).rectangle((x0 + 3, y0 + HH - 40, x1 - 3, y0 + HH), fill=head + (255,))
+    text(img, title, (x0 + x1) / 2, y0 + HH / 2 - 3, 46, style="title")
+    ccx, ccy = x1 - 62, y0 + HH / 2 + 2
+    nine(img, "ui_circle", (ccx - 38, ccy - 38, ccx + 38, ccy + 38))
+    icon(img, "ui_ico_close", ccx, ccy, 38, tuple(int(c * 0.85) for c in head))
+    return x0 + 40, y0 + HH + 32, x1 - 40, y1 - 40
+
+
+def button(img, box, sprite, label, size=32, icon_name=None):
+    nine(img, sprite, box)
+    x0, y0, x1, y1 = box
+    cy = (y0 + y1) / 2 - 3
+    if icon_name:
+        tw = ImageDraw.Draw(img).textlength(label, font=font(size))
+        sx = (x0 + x1) / 2 - (tw + 56) / 2
+        icon(img, icon_name, sx + 22, cy, 46)
+        text(img, label, sx + 56, cy, size, style="light", anchor="lm")
+    else:
+        text(img, label, (x0 + x1) / 2, cy, size, style="light")
+
+
+def ship_panel(img):
+    HEAD_BLUE = (0x4a, 0xa6, 0xef)
+    wh = 112 + 32 + 64 + 16 + 400 + 16 + 40 + 16 + 112 + 40 + 104
+    cx0, y, cx1, yb = window(img, "Корабль", HEAD_BLUE, wh)
+    nine(img, "ui_tab", (cx0, y, cx1, y + 64), (247, 240, 224))
+    icon(img, "icon_clock", (cx0 + cx1) / 2 - 150, y + 30, 44)
+    text(img, "Отплывёт через 8:41", (cx0 + cx1) / 2 - 120, y + 30, 32, TEXT_DARK, anchor="lm")
+    y += 64 + 16
+    crates = [("icon_wheat", "Пшеница", 24, 30, 300, 25, True), ("icon_egg", "Яйцо", 8, 5, 260, 20, False),
+              ("icon_bread", "Хлеб", 4, 4, 420, 35, False)]
+    cw = (cx1 - cx0 - 32) / 3
+    for i, (ic, nm, need, have, rc, rx, filled) in enumerate(crates):
+        x = cx0 + i * (cw + 16)
+        nine(img, "ui_slot", (x, y, x + cw, y + 400))
+        nine(img, "ui_tab", (x + 40, y + 16, x + cw - 40, y + 136), (247, 240, 224))
+        icon(img, ic, x + cw / 2, y + 76, 100)
+        text(img, nm, x + cw / 2, y + 136 + 8 + 19, 30, TEXT_DARK)
+        ok = have >= need
+        text(img, "%d/%d" % (min(have, 9999), need), x + cw / 2, y + 190 + 20, 34, (0x2f, 0xa8, 0x3c) if ok else BAD)
+        f = font(28)
+        dd = ImageDraw.Draw(img)
+        s1, s2 = "+%d" % rc, "+%d" % rx
+        tw = 36 + 4 + dd.textlength(s1, font=f) + 12 + 36 + 4 + dd.textlength(s2, font=f)
+        sx = x + cw / 2 - tw / 2
+        icon(img, "icon_coin", sx + 18, y + 260, 36)
+        text(img, s1, sx + 40, y + 260, 28, TEXT_DARK, anchor="lm")
+        sx2 = sx + 40 + dd.textlength(s1, font=f) + 12
+        icon(img, "icon_xp", sx2 + 18, y + 260, 36)
+        text(img, s2, sx2 + 40, y + 260, 28, TEXT_DARK, anchor="lm")
+        button(img, (x + 16, y + 400 - 16 - 88, x + cw - 16, y + 400 - 16), "ui_button_green" if ok else "ui_button_gray", "Загрузить", 30)
+        if filled:
+            nine(img, "ui_slot", (x, y, x + cw, y + 400), (219, 245, 214), 0.9)
+            icon(img, "icon_check", x + cw / 2, y + 200 - 20, 130)
+            text(img, "Загружено", x + cw / 2, y + 400 - 40 - 22, 32, (0x2f, 0xa8, 0x3c))
+    y += 400 + 16
+    text(img, "Загрузите все ящики — бонус +490 монет", (cx0 + cx1) / 2, y + 20, 28, TEXT_MUTED)
+    y += 40 + 16
+    button(img, (cx0, y, cx1, y + 112), "ui_button_blue", "Отправить сейчас", 38)
+
+
+def daily_panel(img):
+    HEAD_BLUE = (0x4a, 0xa6, 0xef)
+    wh = 136 + 44 + 16 + 200 + 16 + 200 + 16 + 40 + 16 + 116 + 40
+    ww = 960
+    cx0, y, cx1, yb = window(img, "Ежедневная награда", HEAD_BLUE, wh, ww)
+    text(img, "Заходите каждый день — награда растёт!", (cx0 + cx1) / 2, y + 22, 30, TEXT_MUTED)
+    y += 44 + 16
+    coins = [100, 150, 200, 300, 400, 500, 1000]
+    today = 3
+    for row, days in enumerate(([1, 2, 3, 4], [5, 6, 7])):
+        ws = [200 if d != 7 else 420 for d in days]
+        flex = (cx1 - cx0 - 16 * (len(days) - 1))
+        tot = sum(ws)
+        x = cx0
+        for d, wd in zip(days, ws):
+            cw = flex * wd / tot
+            col = (255, 201, 60) if d == today else ((237, 247, 232) if d < today else (255, 255, 255))
+            nine(img, "ui_slot", (x, y, x + cw, y + 200), col)
+            text(img, "Сегодня" if d == today else "День %d" % d, x + cw / 2, y + 12 + 17, 26,
+                 TEXT_DARK if d == today else TEXT_MUTED)
+            if d == 7:
+                icon(img, "icon_coin", x + cw / 2 - 40, y + 96, 72)
+                icon(img, "icon_wood", x + cw / 2 + 40, y + 96, 64)
+                text(img, "1 000 + 10", x + cw / 2, y + 200 - 14 - 19, 30, TEXT_DARK)
+            else:
+                icon(img, "icon_coin", x + cw / 2, y + 96, 60)
+                text(img, str(coins[d - 1]), x + cw / 2, y + 200 - 14 - 19, 30, TEXT_DARK)
+            if d < today:
+                ccx, ccy = x + cw - 22, y + 22
+                nine(img, "ui_circle", (ccx - 26, ccy - 26, ccx + 26, ccy + 26), (0x2f, 0xa8, 0x3c))
+                icon(img, "icon_check", ccx, ccy - 1, 32, (255, 255, 255))
+            x += cw + 16
+        y += 200 + 16
+    text(img, "Пропуск дня сбрасывает серию", (cx0 + cx1) / 2, y + 20, 28, TEXT_MUTED)
+    y += 40 + 16
+    button(img, (cx0, y, cx1, y + 116), "ui_button_green", "Забрать +200", 40, "icon_coin")
+
+
+def base_hud(boost_active=True):
+    img = background()
+    hud(img)
+    quest(img)
+    boost_card(img, boost_active)
+    toolbar(img)
+    fab(img)
+    return img
+
+
 def label(img, s, x, y):
     text(img, s, x, y, 22, (255, 255, 255), style="light", anchor="lm")
 
 
 def main():
-    img = background()
-    hud(img)
-    quest(img)
-    toolbar(img)
-    fab(img)
-    # left: HUD-only state; right: shop open. One image -> show the shop over the full HUD.
+    img = base_hud(False)
     shop(img)
     img.convert("RGB").save(OUT, optimize=True)
-    # also a HUD-only variant next to it for reference
-    hud_only = background()
-    hud(hud_only)
-    quest(hud_only)
-    toolbar(hud_only)
-    fab(hud_only)
-    hud_only.convert("RGB").save(OUT.replace(".png", "_hud.png"), optimize=True)
-    print("wrote", OUT)
+    base_hud(True).convert("RGB").save(OUT.replace(".png", "_hud.png"), optimize=True)
+    img = base_hud(True)
+    ship_panel(img)
+    img.convert("RGB").save(OUT.replace(".png", "_ship.png"), optimize=True)
+    img = base_hud(False)
+    daily_panel(img)
+    img.convert("RGB").save(OUT.replace(".png", "_daily.png"), optimize=True)
+    print("wrote", OUT, "+ _hud, _ship, _daily")
 
 
 if __name__ == "__main__":

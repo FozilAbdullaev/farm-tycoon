@@ -16,7 +16,7 @@ Size + 9-slice border contract (SPEC §3, borders are applied in SpriteLibrary b
 New (no border, used by the UI code only):
   ui_circle 128x128  white disc + soft shadow (round buttons / FAB / level badge)
   ui_ring   128x128  white disc with a colored-tint-friendly ring (FAB rim)
-  ui_ico_*  96x96    white line icons for the right toolbar
+  ui_ico_*  96x96    white line icons for the right toolbar (incl. ui_ico_daily gift)
 
 Usage: python3 tools/ui/gen_ui.py [--out DIR] [--sheet PATH]
 """
@@ -371,6 +371,17 @@ def ico_settings():
     return _icon_finish(m)
 
 
+def ico_daily():
+    m, d = _icon()
+    # gift box: lid, box, ribbon, bow
+    _rrect(d, (16, 32, 80, 46), 4)
+    _rrect(d, (22, 46, 74, 82), 5)
+    _line(d, [(48, 32), (48, 82)], 6)
+    d.ellipse(_s((30, 14))[0] + _s((48, 34))[0], outline=255, width=int(6 * SS))
+    d.ellipse(_s((48, 14))[0] + _s((66, 34))[0], outline=255, width=int(6 * SS))
+    return _icon_finish(m)
+
+
 def ico_close():
     m, d = _icon()
     _line(d, [(28, 28), (68, 68)], 10)
@@ -403,6 +414,7 @@ SPRITES = {
     "ui_ico_worker": ico_worker,
     "ui_ico_land": ico_land,
     "ui_ico_settings": ico_settings,
+    "ui_ico_daily": ico_daily,
     "ui_ico_close": ico_close,
 }
 

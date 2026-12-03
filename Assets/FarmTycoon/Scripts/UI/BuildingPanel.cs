@@ -19,6 +19,7 @@ namespace FarmTycoon.UI
         // dynamic section
         RectTransform _section;
         RectTransform _upgradeRoot;
+        RectTransform _actionsRoot;   // Переместить / Снести (SPEC_V2 §2)
 
         // field
         UIBar _growBar;
@@ -83,6 +84,10 @@ namespace FarmTycoon.UI
 
             _section = UIFactory.Column(Window, 16f, TextAnchor.UpperCenter, "Section");
             _upgradeRoot = UIFactory.Column(Window, 10f, TextAnchor.UpperCenter, "Upgrade");
+            _actionsRoot = UIFactory.Row(Window, 16f, TextAnchor.MiddleCenter, "Actions");
+            var hl = _actionsRoot.GetComponent<HorizontalLayoutGroup>();
+            hl.childForceExpandWidth = true;
+            UIFactory.LE(_actionsRoot, -1, 96);
         }
 
         public void Show(BuildingState b)
@@ -156,6 +161,7 @@ namespace FarmTycoon.UI
         {
             UIFactory.ClearChildren(_section);
             UIFactory.ClearChildren(_upgradeRoot);
+            UIFactory.ClearChildren(_actionsRoot);
             _growBar = null;
             _growText = null;
             _cropListLE = null;
@@ -193,6 +199,7 @@ namespace FarmTycoon.UI
                 default: BuildDecoration(); break;
             }
             if (maxLvl > 1) BuildUpgrade();
+            BuildActions();
             LiveUpdateSafe();
         }
 
@@ -567,6 +574,66 @@ namespace FarmTycoon.UI
             }
         }
 
+        // ---- move / demolish
+
+        static bool CanMoveDef(BuildingDef def) { return def != null && def.id != "dock"; }
+        static bool CanDemolishDef(BuildingDef def) { return def != null && def.id != "dock" && def.id != "warehouse"; }
+
+        void BuildActions()
+        {
+            bool move = CanMoveDef(_def), demolish = CanDemolishDef(_def);
+            _actionsRoot.gameObject.SetActive(move || demolish);
+            if (move)
+            {
+                var b = UIFactory.Btn(_actionsRoot, UIFactory.BtnBlue, "Переместить", "icon_move", OnMove, 32, 48f);
+                UIFactory.LE(b.bg, 300, 96, 1, -1);
+            }
+            if (demolish)
+            {
+                var b = UIFactory.Btn(_actionsRoot, UIFactory.BtnRed, "Снести", "icon_demolish", OnDemolish, 32, 48f);
+                UIFactory.LE(b.bg, 300, 96, 1, -1);
+            }
+        }
+
+        void OnMove()
+        {
+            if (gm == null || !StillExists()) return;
+            var b = _b;
+            Close();
+            gm.BeginMove(b);
+        }
+
+        void OnDemolish()
+        {
+            if (gm == null || !StillExists()) return;
+            string reason;
+            if (!gm.CanDemolish(_b, out reason))
+            {
+                UIRoot.Toast(string.IsNullOrEmpty(reason) ? "Это здание нельзя снести" : reason);
+                return;
+            }
+            var b = _b;
+            var def = _def;
+            // SPEC_V2 §2: refunds 50% of the build cost (display only; CORE pays the real amount)
+            var refund = new List<IconLine> { new IconLine("icon_coin", "+" + UIUtil.Num(def.cost / 2)) };
+            if (def.woodCost / 2 > 0) refund.Add(new IconLine("icon_wood", "+" + def.woodCost / 2));
+            UIRoot.Confirm.Show("Снести здание?", def.sprite,
+                "«" + def.name + "» будет снесено. Вернётся половина стоимости постройки.",
+                "Снести", UIFactory.BtnRed, () =>
+                {
+                    var g = UIRoot.GM;
+                    if (g == null || !g.IsLive(b)) return true;
+                    string r;
+                    if (!g.CanDemolish(b, out r))
+                    {
+                        if (!string.IsNullOrEmpty(r)) UIRoot.Toast(r);
+                        return true;
+                    }
+                    if (g.Demolish(b)) Close();
+                    return true;
+                }, -1, refund);
+        }
+
         protected override void Update()
         {
             base.Update();
@@ -574,7 +641,7 @@ namespace FarmTycoon.UI
             if (IsOpen && _cropListLE != null)
             {
                 float rowsH = _cropRows * 144f + 12f;
-                float avail = AvailableHeight(_def != null && _def.maxLevel > 1 ? 560f : 420f);
+                float avail = AvailableHeight((_def != null && _def.maxLevel > 1 ? 560f : 420f) + 112f);
                 float h = Mathf.Min(rowsH, avail);
                 if (Mathf.Abs(_cropListLE.preferredHeight - h) > 1f) _cropListLE.preferredHeight = h;
             }

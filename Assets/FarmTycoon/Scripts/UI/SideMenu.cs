@@ -15,8 +15,9 @@ namespace FarmTycoon.UI
 
         RectTransform _rt, _fabRoot;
         CanvasGroup _group, _fabGroup;
-        Text _ordersBadgeText;
-        Image _ordersBadge;
+        Text _ordersBadgeText, _dailyBadgeText;
+        Image _ordersBadge, _dailyBadge;
+        bool _lastDaily;
         int _lastFulfillable = -1;
         float _poll;
         bool _dirty = true, _visible = true;
@@ -60,6 +61,11 @@ namespace FarmTycoon.UI
                 UIRoot.CloseAllModals();
                 UIRoot.Toast("Нажмите на участок с табличкой, чтобы купить");
             });
+            var daily = Add("ui_ico_daily", "Награда", () => UIRoot.OpenExclusive(UIRoot.Daily));
+            _dailyBadgeText = UIFactory.Badge(daily.rt, out _dailyBadge, 48f);
+            _dailyBadgeText.text = "!";
+            _dailyBadge.rectTransform.anchoredPosition = new Vector2(-24f, -14f);
+            _dailyBadge.gameObject.SetActive(false);
             Add("ui_ico_settings", "Настройки", () => UIRoot.OpenExclusive(UIRoot.Settings));
 
             // ---- floating action button: build shop
@@ -131,6 +137,14 @@ namespace FarmTycoon.UI
             if (!_dirty && _poll > 0f) return;
             _dirty = false;
             _poll = 0.4f;
+
+            bool daily = !DailyRewardPopup.IsNull(gm.Daily) && gm.Daily.claimableToday;
+            if (daily != _lastDaily)
+            {
+                _lastDaily = daily;
+                _dailyBadge.gameObject.SetActive(daily);
+                if (daily) UIAnim.PopIn(_dailyBadge.transform, 0.4f, 0.3f);
+            }
 
             int count = 0;
             var orders = gm.Orders;
